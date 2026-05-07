@@ -26,15 +26,25 @@ const complaintSchema = new mongoose.Schema({
   priorityScore: { type: Number, default: 0 },  // computed from upvotes + category weight
 
   // Location
-  location: {
-    address: String,
-    ward:    String,
-    pincode: String,
+location: {
+  address: String,
+  ward: String,
+  pincode: String,
+
+  coordinates: {
+    type: {
+      type: String,
+      enum: ['Point'],
+      required: true,
+      default: 'Point'
+    },
+
     coordinates: {
-      type: { type: String, default: 'Point' },
-      coordinates: [Number]   // [lng, lat]
+      type: [Number],
+      required: true
     }
-  },
+  }
+},
 
   // Media
   media: [{
