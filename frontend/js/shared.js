@@ -1,6 +1,6 @@
 /* ─── CityConnect Hub — Shared JS ───────────────────────── */
 
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = 'https://cityconnect-mlfl.onrender.com/api';
 
 // ─── API CLIENT ───────────────────────────────────────────
 const api = {
