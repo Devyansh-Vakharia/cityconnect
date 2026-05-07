@@ -1,0 +1,39 @@
+<!-- ─── SHARED NAVBAR (paste into each page) ───────────── -->
+<nav class="navbar" id="navbar">
+  <div class="nav-container">
+<a href="../index.html" class="logo">
+      <div class="logo-icon">🏙️</div>
+      CityConnect Hub
+    </a>
+
+    <div class="nav-links">
+      <a href="complaints.html">Complaints</a>
+      <a href="services.html">Services</a>
+      <a href="budget.html">Budget</a>
+      <a href="polls.html">Polls</a>
+      <a href="map.html">Live Map</a>
+      <a href="emergency.html">Emergency</a>
+    </div>
+
+    <div class="nav-right">
+      <!-- Notifications (shown when logged in) -->
+      <div class="nav-badge" id="notifBadge" style="display:none">
+        <button class="icon-btn" onclick="openNotifications()">🔔</button>
+        <span class="badge-dot" id="notifDot" style="display:none"></span>
+      </div>
+
+      <!-- User menu (shown when logged in) -->
+      <div style="display:flex;align-items:center;gap:8px" id="navUserMenu" style="display:none">
+        <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+        <a href="dashboard.html"><button class="btn-nav">Dashboard</button></a>
+        <button class="btn-nav" onclick="auth.logout()">Logout</button>
+      </div>
+
+      <!-- Login/Register (shown when logged out) -->
+      <div id="navLoginBtn">
+        <a href="login.html"><button class="btn-nav">Login</button></a>
+        <a href="register.html"><button class="btn-nav primary">Register</button></a>
+      </div>
+    </div>
+  </div>
+</nav>

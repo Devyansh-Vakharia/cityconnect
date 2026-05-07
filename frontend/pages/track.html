@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Complaint — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .track-layout { display: grid; grid-template-columns: 1fr 340px; gap: 28px; padding: 40px 0; }
+    .complaint-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); gap: 8px; }
+    .complaint-media img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; cursor:pointer; }
+    .comments-list { max-height: 300px; overflow-y: auto; }
+    .comment-item { display:flex; gap:10px; padding:12px 0; border-bottom:1px solid var(--border); }
+    .comment-avatar { width:32px;height:32px;border-radius:50%;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0 }
+    .priority-bar { height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin-top:6px }
+    .priority-fill { height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),#6366F1);transition:width 0.5s }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html" class="active">Complaints</a>
+        <a href="services.html">Services</a>
+        <a href="budget.html">Budget</a>
+        <a href="polls.html">Polls</a>
+        <a href="map.html">Live Map</a>
+        <a href="emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <a href="dashboard.html"><button class="btn-nav">Dashboard</button></a>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="login.html"><button class="btn-nav">Login</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <!-- Search Bar -->
+    <div style="background:var(--surface);border-bottom:1px solid var(--border);padding:20px 0">
+      <div class="container">
+        <div style="display:flex;gap:12px;max-width:600px">
+          <input type="text" class="form-control" id="trackInput" placeholder="Enter Ticket ID (e.g. CC-2026-000001)" style="flex:1">
+          <button class="btn btn-primary" onclick="loadComplaint()">Track</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container" id="complaintDetail" style="display:none">
+      <div class="track-layout">
+        <!-- ─ LEFT ─ -->
+        <div>
+          <!-- Header -->
+          <div class="card" style="margin-bottom:20px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                  <span id="complaintIcon" style="font-size:28px"></span>
+                  <div>
+                    <div style="font-size:12px;color:var(--muted)" id="ticketIdDisplay"></div>
+                    <h2 style="font-size:20px;font-weight:600" id="complaintTitle"></h2>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <span class="status-badge" id="statusBadge"></span>
+                  <span class="chip chip-gray" id="categoryChip"></span>
+                  <span class="chip chip-gray" id="wardChip"></span>
+                  <span class="chip" id="priorityChip"></span>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center">
+                <button class="upvote-btn" id="upvoteBtn" onclick="toggleUpvote()">
+                  👍 <span id="upvoteCount">0</span> others have this issue
+                </button>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+              <p id="complaintDesc" style="font-size:14px;color:var(--ink2);line-height:1.7"></p>
+            </div>
+
+            <!-- Priority Score Bar -->
+            <div style="margin-top:16px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px">
+                <span>Community priority score</span>
+                <span id="priorityScore">0 pts</span>
+              </div>
+              <div class="priority-bar"><div class="priority-fill" id="priorityFill" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <!-- Media -->
+          <div class="card" id="mediaSection" style="margin-bottom:20px;display:none">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px">📸 Evidence Photos</h4>
+            <div class="complaint-media" id="mediaGrid"></div>
+          </div>
+
+          <!-- Location -->
+          <div class="card" style="margin-bottom:20px">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px">📍 Location</h4>
+            <div id="locationInfo" style="font-size:14px;color:var(--ink2)"></div>
+            <div id="locationMap" style="margin-top:12px;height:180px;border-radius:8px;overflow:hidden;background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px"></div>
+          </div>
+
+          <!-- Comments -->
+          <div class="card">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px">💬 Community Comments</h4>
+            <div class="comments-list" id="commentsList"></div>
+            <div id="addComment" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+              <div style="display:flex;gap:10px">
+                <input type="text" class="form-control" id="commentInput" placeholder="Add a comment...">
+                <button class="btn btn-primary btn-sm" onclick="postComment()">Post</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─ RIGHT ─ -->
+        <div class="sidebar">
+          <!-- Timeline -->
+          <div class="card" style="margin-bottom:20px">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:16px">📋 Status Timeline</h4>
+            <div class="timeline" id="statusTimeline"></div>
+          </div>
+
+          <!-- Assignment -->
+          <div class="card" id="assignmentCard" style="margin-bottom:20px;display:none">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px">🏢 Assigned To</h4>
+            <div id="assignmentInfo" style="font-size:14px;color:var(--ink2)"></div>
+          </div>
+
+          <!-- Rating (only if resolved and owner) -->
+          <div class="card" id="ratingCard" style="margin-bottom:20px;display:none">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:8px">⭐ Rate the Resolution</h4>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px">How satisfied are you with the resolution?</p>
+            <div class="star-rating" id="starRating">
+              <span class="star" data-i="1">★</span>
+              <span class="star" data-i="2">★</span>
+              <span class="star" data-i="3">★</span>
+              <span class="star" data-i="4">★</span>
+              <span class="star" data-i="5">★</span>
+            </div>
+            <textarea class="form-control" id="ratingNote" placeholder="Any comments about the fix?" style="margin-top:10px;min-height:70px"></textarea>
+            <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%" onclick="submitRating()">Submit Rating</button>
+          </div>
+
+          <!-- Share -->
+          <div class="card">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px">📤 Share this issue</h4>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Share to get more community upvotes and raise priority</p>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary btn-sm" onclick="shareComplaint('whatsapp')">WhatsApp</button>
+              <button class="btn btn-secondary btn-sm" onclick="shareComplaint('twitter')">Twitter/X</button>
+              <button class="btn btn-secondary btn-sm" onclick="copyTrackLink()">📋 Copy link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div class="container" id="emptyState">
+      <div class="empty-state" style="margin-top:60px">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">Track your complaint</div>
+        <div class="empty-text">Enter your ticket ID above to see the current status and timeline</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    let currentComplaint = null;
+    let currentRating = 0;
+
+    // Load from URL param
+    const urlId = new URLSearchParams(window.location.search).get('id');
+    if (urlId) { document.getElementById('trackInput').value = urlId; loadComplaint(); }
+
+    async function loadComplaint() {
+      const id = document.getElementById('trackInput').value.trim();
+      if (!id) return;
+      try {
+        const data = await api.get(`/complaints/${id}`);
+        currentComplaint = data.data;
+        renderComplaint(currentComplaint);
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('complaintDetail').style.display = 'block';
+      } catch(err) {
+        toast.error('Complaint not found. Please check the ticket ID.');
+      }
+    }
+
+    function renderComplaint(c) {
+      document.getElementById('complaintIcon').textContent = categoryIcons[c.category] || '📋';
+      document.getElementById('ticketIdDisplay').textContent = c.ticketId;
+      document.getElementById('complaintTitle').textContent = c.title;
+      document.getElementById('complaintDesc').textContent = c.description;
+      document.getElementById('upvoteCount').textContent = c.upvoteCount || 0;
+      document.getElementById('priorityScore').textContent = `${c.priorityScore || 0} pts`;
+
+      const pct = Math.min(100, ((c.priorityScore || 0) / 100) * 100);
+      document.getElementById('priorityFill').style.width = pct + '%';
+
+      // Status badge
+      const sb = document.getElementById('statusBadge');
+      sb.className = `status-badge status-${c.status}`;
+      sb.textContent = fmt.capitalize(c.status);
+
+      document.getElementById('categoryChip').textContent = fmt.capitalize(c.category);
+      if (c.location?.ward) document.getElementById('wardChip').textContent = c.location.ward;
+
+      const pc = document.getElementById('priorityChip');
+      pc.className = `chip ${c.priority === 'critical' ? 'chip-red' : c.priority === 'high' ? 'chip-amber' : 'chip-blue'}`;
+      pc.textContent = fmt.capitalize(c.priority) + ' priority';
+
+      // Location
+      if (c.location?.address) {
+        document.getElementById('locationInfo').innerHTML = `📍 ${c.location.address}${c.location.ward ? ` · ${c.location.ward}` : ''}`;
+        const coords = c.location.coordinates?.coordinates;
+        if (coords?.[0]) {
+          document.getElementById('locationMap').innerHTML = `<iframe width="100%" height="100%" frameborder="0" src="https://maps.google.com/maps?q=${coords[1]},${coords[0]}&z=15&output=embed"></iframe>`;
+        }
+      }
+
+      // Media
+      if (c.media?.length) {
+        document.getElementById('mediaSection').style.display = 'block';
+        document.getElementById('mediaGrid').innerHTML = c.media.map(m =>
+          `<img src="${m.url}" alt="evidence" onerror="this.style.display='none'">`
+        ).join('');
+      }
+
+      // Timeline
+      const allSteps = [
+        { status:'submitted',   label:'Submitted',    icon:'📤' },
+        { status:'verified',    label:'Verified',     icon:'✅' },
+        { status:'assigned',    label:'Assigned',     icon:'👤' },
+        { status:'in_progress', label:'In Progress',  icon:'🔧' },
+        { status:'resolved',    label:'Resolved',     icon:'🎉' },
+      ];
+      const statusOrder = allSteps.map(s => s.status);
+      const currentIdx  = statusOrder.indexOf(c.status);
+
+      document.getElementById('statusTimeline').innerHTML = allSteps.map((step, i) => {
+        const history = c.statusHistory?.find(h => h.status === step.status);
+        const isDone   = i < currentIdx || (c.status === step.status);
+        const isActive = c.status === step.status;
+        return `<div class="timeline-item">
+          <div class="timeline-dot ${isDone ? 'done' : isActive ? 'active' : 'pending'}">${isDone ? '✓' : step.icon}</div>
+          <div class="timeline-title" style="color:${isDone || isActive ? 'var(--ink)' : 'var(--muted)'}">${step.label}</div>
+          ${history ? `<div class="timeline-time">${fmt.date(history.timestamp)}</div>${history.note ? `<div class="timeline-note">${history.note}</div>` : ''}` : '<div class="timeline-time" style="color:var(--muted)">Pending</div>'}
+        </div>`;
+      }).join('');
+
+      // Assignment
+      if (c.department) {
+        document.getElementById('assignmentCard').style.display = 'block';
+        document.getElementById('assignmentInfo').innerHTML = `
+          <div>🏢 <strong>${c.department}</strong></div>
+          ${c.expectedDate ? `<div style="margin-top:6px;font-size:12px;color:var(--muted)">Expected by: ${fmt.date(c.expectedDate)}</div>` : ''}`;
+      }
+
+      // Comments
+      renderComments(c.comments || []);
+      if (auth.isLoggedIn()) document.getElementById('addComment').style.display = 'block';
+
+      // Rating (only for resolved complaints owned by user)
+      const me = auth.getUser();
+      if (c.status === 'resolved' && me && c.submittedBy?._id === me.id && !c.rating) {
+        document.getElementById('ratingCard').style.display = 'block';
+        initRatingStars();
+      }
+
+      // Upvote state
+      if (auth.isLoggedIn()) {
+        const me = auth.getUser();
+        const upvoted = c.upvotes?.includes(me?.id);
+        document.getElementById('upvoteBtn').classList.toggle('active', upvoted);
+      }
+    }
+
+    function renderComments(comments) {
+      const el = document.getElementById('commentsList');
+      if (!comments.length) { el.innerHTML = '<div style="font-size:13px;color:var(--muted)">No comments yet. Be the first!</div>'; return; }
+      el.innerHTML = comments.map(c => `
+        <div class="comment-item">
+          <div class="comment-avatar">${(c.user?.name || 'A')[0]}</div>
+          <div>
+            <div style="font-size:13px;font-weight:500">${c.user?.name || 'Anonymous'}</div>
+            <div style="font-size:13px;color:var(--ink2);margin-top:2px">${c.text}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">${fmt.relativeTime(c.createdAt)}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    async function toggleUpvote() {
+      if (!auth.isLoggedIn()) { toast.error('Login to upvote'); return; }
+      try {
+        const res = await api.put(`/complaints/${currentComplaint._id}/upvote`);
+        document.getElementById('upvoteCount').textContent = res.upvoteCount;
+        document.getElementById('priorityScore').textContent = `${res.upvoteCount} pts`;
+        document.getElementById('upvoteBtn').classList.toggle('active');
+        toast.success('Vote recorded! This helps raise complaint priority.');
+      } catch(e) { toast.error(e.message); }
+    }
+
+    async function postComment() {
+      if (!auth.isLoggedIn()) { toast.error('Login to comment'); return; }
+      const text = document.getElementById('commentInput').value.trim();
+      if (!text) return;
+      try {
+        await api.post(`/complaints/${currentComplaint._id}/comment`, { text });
+        document.getElementById('commentInput').value = '';
+        const data = await api.get(`/complaints/${currentComplaint._id}`);
+        renderComments(data.data.comments || []);
+        toast.success('Comment posted!');
+      } catch(e) { toast.error(e.message); }
+    }
+
+    function initRatingStars() {
+      const stars = document.querySelectorAll('#starRating .star');
+      stars.forEach((star, i) => {
+        star.addEventListener('mouseover', () => stars.forEach((s, j) => s.style.color = j <= i ? 'var(--amber)' : '#D1D5DB'));
+        star.addEventListener('mouseout', () => stars.forEach((s, j) => s.style.color = j < currentRating ? 'var(--amber)' : '#D1D5DB'));
+        star.addEventListener('click', () => { currentRating = i+1; stars.forEach((s,j) => s.style.color = j < currentRating ? 'var(--amber)' : '#D1D5DB'); });
+      });
+    }
+
+    async function submitRating() {
+      if (!currentRating) { toast.error('Please select a rating'); return; }
+      const note = document.getElementById('ratingNote').value;
+      try {
+        await api.put(`/complaints/${currentComplaint._id}/rate`, { rating: currentRating, ratingNote: note });
+        document.getElementById('ratingCard').style.display = 'none';
+        toast.success('Rating submitted! Thank you for the feedback.');
+      } catch(e) { toast.error(e.message); }
+    }
+
+    function shareComplaint(platform) {
+      const url = encodeURIComponent(window.location.href);
+      const text = encodeURIComponent(`Help raise priority on this civic issue: ${currentComplaint?.title}`);
+      if (platform === 'whatsapp') window.open(`https://wa.me/?text=${text}%20${url}`);
+      if (platform === 'twitter') window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`);
+    }
+
+    function copyTrackLink() {
+      navigator.clipboard.writeText(window.location.href);
+      toast.success('Link copied to clipboard!');
+    }
+  </script>
+</body>
+</html>

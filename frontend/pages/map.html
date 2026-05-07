@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Map — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .map-layout { display:grid; grid-template-columns:320px 1fr; gap:0; height:calc(100vh - 64px); }
+    .map-sidebar { overflow-y:auto; border-right:1px solid var(--border); background:white; }
+    .map-sidebar-header { padding:20px; border-bottom:1px solid var(--border); position:sticky; top:0; background:white; z-index:10; }
+    #mapFrame { width:100%; height:100%; border:none; }
+    .complaint-pin { padding:12px 16px; border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.15s; display:flex; gap:12px; align-items:flex-start; }
+    .complaint-pin:hover { background:var(--surface); }
+    .pin-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .legend { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:16px; }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:12px; }
+    .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .cluster-bar { display:flex; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--border); }
+    .cluster-name { font-size:13px; font-weight:500; flex:1; }
+    .cluster-count { font-size:12px; color:var(--muted); }
+    .cluster-mini-bar { height:4px; background:var(--blue); border-radius:2px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html">Complaints</a>
+        <a href="services.html">Services</a>
+        <a href="budget.html">Budget</a>
+        <a href="polls.html">Polls</a>
+        <a href="map.html" class="active">Live Map</a>
+        <a href="emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="login.html"><button class="btn-nav">Login</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div style="padding-top:64px;height:100vh;overflow:hidden">
+    <div class="map-layout">
+      <!-- Sidebar -->
+      <div class="map-sidebar">
+        <div class="map-sidebar-header">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <h3 style="font-size:15px;font-weight:600">🗺️ Complaint Heatmap</h3>
+            <span class="chip chip-green" style="font-size:10px">● Live</span>
+          </div>
+          <select class="form-control" id="mapCatFilter" onchange="filterMapPins()" style="font-size:13px">
+            <option value="">All Categories</option>
+            <option value="pothole">🕳️ Pothole</option>
+            <option value="streetlight">💡 Streetlight</option>
+            <option value="garbage">🗑️ Garbage</option>
+            <option value="water">🚰 Water</option>
+            <option value="sewage">🔧 Sewage</option>
+          </select>
+        </div>
+
+        <!-- Ward Clusters -->
+        <div style="padding:14px 16px 8px;border-bottom:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px">Hot Zones (by complaints)</div>
+          <div id="wardClusters"></div>
+        </div>
+
+        <!-- Legend -->
+        <div style="padding:14px 16px 8px;border-bottom:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px">Status Legend</div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div>Open</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div>In Progress</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#10B981"></div>Resolved</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#6366F1"></div>Verified</div>
+          </div>
+        </div>
+
+        <!-- Complaint Pins List -->
+        <div style="padding:10px 16px 6px">
+          <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase">Complaints</div>
+        </div>
+        <div id="pinList">
+          <div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">Loading map data...</div>
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div style="position:relative">
+        <!-- Fallback map using Google Maps Embed (no API key needed for basic view) -->
+        <iframe id="mapFrame"
+          src="https://maps.google.com/maps?q=Mumbai,India&z=12&output=embed"
+          style="width:100%;height:100%;border:none"
+          loading="lazy"
+          title="Complaint Heatmap">
+        </iframe>
+
+        <!-- Map overlay controls -->
+        <div style="position:absolute;top:16px;right:16px;background:white;border-radius:10px;padding:12px;box-shadow:var(--shadow);z-index:100">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:500">View</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn btn-secondary btn-sm" onclick="setMapView('satellite')">🛰️ Satellite</button>
+            <button class="btn btn-secondary btn-sm" onclick="setMapView('roads')">🗺️ Roads</button>
+            <button class="btn btn-secondary btn-sm" onclick="centerMyLocation()">📍 My Location</button>
+          </div>
+        </div>
+
+        <!-- Stats overlay -->
+        <div style="position:absolute;bottom:20px;left:20px;background:rgba(15,23,42,0.85);backdrop-filter:blur(8px);color:white;border-radius:12px;padding:14px 18px;z-index:100">
+          <div style="font-size:11px;opacity:0.6;margin-bottom:6px">Mumbai City · Live Stats</div>
+          <div style="display:flex;gap:20px" id="mapStats">
+            <div><div style="font-size:18px;font-weight:700" id="totalPins">—</div><div style="font-size:11px;opacity:0.7">Total</div></div>
+            <div><div style="font-size:18px;font-weight:700;color:#FCA5A5" id="openPins">—</div><div style="font-size:11px;opacity:0.7">Open</div></div>
+            <div><div style="font-size:18px;font-weight:700;color:#6EE7B7" id="resolvedPins">—</div><div style="font-size:11px;opacity:0.7">Resolved</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    // Mock heatmap data — in production from /api/heatmap
+    const mockPins = [
+      { ticketId:'CC-2026-000001', title:'Pothole on SV Road', category:'pothole', status:'submitted', location:{ward:'K/W (Andheri West)', address:'Near Andheri station'}, upvoteCount:45, createdAt:new Date(Date.now()-2*3600000) },
+      { ticketId:'CC-2026-000002', title:'Streetlight out — Hill Rd', category:'streetlight', status:'in_progress', location:{ward:'H/W (Bandra West)', address:'Opposite Linking Road'}, upvoteCount:12, createdAt:new Date(Date.now()-5*3600000) },
+      { ticketId:'CC-2026-000003', title:'Garbage overflow — Shivaji Park', category:'garbage', status:'resolved', location:{ward:'R/C (Dadar)', address:'Shivaji Park entrance'}, upvoteCount:8, createdAt:new Date(Date.now()-86400000) },
+      { ticketId:'CC-2026-000004', title:'Water pipe burst — Malad', category:'water', status:'in_progress', location:{ward:'P/N (Malad West)', address:'Marve Road'}, upvoteCount:31, createdAt:new Date(Date.now()-3*3600000) },
+      { ticketId:'CC-2026-000005', title:'Tree fallen — Bandra', category:'tree', status:'submitted', location:{ward:'H/W (Bandra West)', address:'Carter Road'}, upvoteCount:22, createdAt:new Date(Date.now()-1800000) },
+      { ticketId:'CC-2026-000006', title:'Sewage leak — Dadar', category:'sewage', status:'verified', location:{ward:'R/C (Dadar)', address:'Dadar TT Circle'}, upvoteCount:18, createdAt:new Date(Date.now()-7200000) },
+    ];
+
+    let allPins = mockPins;
+
+    async function loadMapData() {
+      try {
+        const data = await api.get('/heatmap');
+        if (data.data?.length) allPins = data.data;
+      } catch(e) {}
+      renderPins(allPins);
+      renderWardClusters(allPins);
+      updateStats(allPins);
+    }
+
+    function filterMapPins() {
+      const cat = document.getElementById('mapCatFilter').value;
+      const filtered = cat ? allPins.filter(p => p.category === cat) : allPins;
+      renderPins(filtered);
+      updateStats(filtered);
+    }
+
+    function renderPins(pins) {
+      const statusColors = { submitted:'#EF4444', verified:'#6366F1', assigned:'#8B5CF6', in_progress:'#F59E0B', resolved:'#10B981' };
+      document.getElementById('pinList').innerHTML = pins.map(p => `
+        <div class="complaint-pin" onclick="window.open('track.html?id=${p.ticketId}')">
+          <div class="pin-icon" style="background:${statusColors[p.status]||'#6B7280'}22">
+            ${categoryIcons[p.category]||'📋'}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.title}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">${p.location?.ward || p.location?.address || 'Mumbai'}</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+              <span style="width:6px;height:6px;border-radius:50%;background:${statusColors[p.status]||'#6B7280'};flex-shrink:0"></span>
+              <span style="font-size:11px;color:${statusColors[p.status]||'var(--muted)'}">${fmt.capitalize(p.status)}</span>
+              <span style="font-size:11px;color:var(--muted)">· 👍 ${p.upvoteCount||0}</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">${fmt.relativeTime(p.createdAt)}</span>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    function renderWardClusters(pins) {
+      const wards = {};
+      pins.forEach(p => { const w = p.location?.ward || 'Unknown'; wards[w] = (wards[w]||0)+1; });
+      const sorted = Object.entries(wards).sort((a,b) => b[1]-a[1]).slice(0,6);
+      const max = sorted[0]?.[1] || 1;
+
+      document.getElementById('wardClusters').innerHTML = sorted.map(([ward, count]) => `
+        <div class="cluster-bar">
+          <div>
+            <div class="cluster-name">${ward}</div>
+            <div style="margin-top:4px;width:${Math.round((count/max)*140)}px" class="cluster-mini-bar"></div>
+          </div>
+          <span class="cluster-count">${count}</span>
+        </div>`).join('');
+    }
+
+    function updateStats(pins) {
+      document.getElementById('totalPins').textContent = pins.length;
+      document.getElementById('openPins').textContent = pins.filter(p => ['submitted','verified','assigned'].includes(p.status)).length;
+      document.getElementById('resolvedPins').textContent = pins.filter(p => p.status === 'resolved').length;
+    }
+
+    function centerMyLocation() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        document.getElementById('mapFrame').src = `https://maps.google.com/maps?q=${lat},${lng}&z=14&output=embed`;
+        toast.success('Map centered on your location');
+      });
+    }
+
+    function setMapView(type) {
+      const base = 'https://maps.google.com/maps?q=Mumbai,India&z=12&output=embed';
+      document.getElementById('mapFrame').src = type === 'satellite' ? base + '&t=k' : base;
+    }
+
+    loadMapData();
+  </script>
+</body>
+</html>

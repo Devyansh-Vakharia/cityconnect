@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complaints — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .filters-bar { background:white; border-bottom:1px solid var(--border); padding:16px 0; position:sticky; top:64px; z-index:50; }
+    .filter-chip { padding:6px 14px; border-radius:20px; border:1px solid var(--border); font-size:13px; cursor:pointer; background:white; font-family:'DM Sans',sans-serif; transition:all 0.2s; }
+    .filter-chip.active { background:var(--blue); color:white; border-color:var(--blue); }
+    .complaint-card { background:white; border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:12px; transition:box-shadow 0.2s,transform 0.2s; }
+    .complaint-card:hover { box-shadow:var(--shadow); transform:translateY(-1px); }
+    .complaint-card-header { display:flex; gap:14px; align-items:flex-start; }
+    .complaint-cat-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+    .complaint-meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+    .complaint-actions { display:flex; gap:8px; align-items:center; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
+    .live-dot { width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block; animation:pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+    .sort-select { padding:7px 12px; border-radius:8px; border:1px solid var(--border); font-size:13px; background:white; cursor:pointer; font-family:'DM Sans',sans-serif; }
+    .pagination { display:flex; gap:6px; align-items:center; justify-content:center; margin-top:24px; }
+    .page-btn { width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:white;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.2s; }
+    .page-btn.active { background:var(--blue);color:white;border-color:var(--blue); }
+    .page-btn:hover:not(.active) { background:var(--surface); }
+    .stats-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:24px; }
+    .stat-strip-item { background:white; border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+    .stat-strip-num { font-size:22px; font-weight:700; font-family:'Sora',sans-serif; }
+    .stat-strip-label { font-size:12px; color:var(--muted); margin-top:2px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html" class="active">Complaints</a>
+        <a href="services.html">Services</a>
+        <a href="budget.html">Budget</a>
+        <a href="polls.html">Polls</a>
+        <a href="map.html">Live Map</a>
+        <a href="emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <a href="dashboard.html"><button class="btn-nav">Dashboard</button></a>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="login.html"><button class="btn-nav">Login</button></a>
+          <a href="register.html"><button class="btn-nav primary">Register</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <div class="page-header-inner">
+        <div class="page-header-tag"><span class="live-dot"></span>&nbsp; Live Feed — Mumbai</div>
+        <h1>Public Complaint Feed</h1>
+        <p>All civic complaints raised by Mumbai residents. Upvote issues in your area to raise their priority.</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+            <span style="font-size:13px;color:var(--muted);font-weight:500">Status:</span>
+            <button class="filter-chip active" data-filter="status" data-val="" onclick="setFilter('status','',this)">All</button>
+            <button class="filter-chip" data-filter="status" data-val="submitted"   onclick="setFilter('status','submitted',this)">Open</button>
+            <button class="filter-chip" data-filter="status" data-val="in_progress" onclick="setFilter('status','in_progress',this)">In Progress</button>
+            <button class="filter-chip" data-filter="status" data-val="resolved"    onclick="setFilter('status','resolved',this)">Resolved</button>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <select class="sort-select" id="sortSelect" onchange="loadComplaints()">
+              <option value="-createdAt">Newest first</option>
+              <option value="-upvoteCount">Most upvoted</option>
+              <option value="-priorityScore">Highest priority</option>
+              <option value="createdAt">Oldest first</option>
+            </select>
+            <a href="complaint-submit.html"><button class="btn btn-primary btn-sm">+ Report Issue</button></a>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center">
+          <span style="font-size:13px;color:var(--muted);font-weight:500">Category:</span>
+          <button class="filter-chip active" data-filter="category" data-val="" onclick="setFilter('category','',this)">All</button>
+          <button class="filter-chip" data-filter="category" data-val="pothole"     onclick="setFilter('category','pothole',this)">🕳️ Pothole</button>
+          <button class="filter-chip" data-filter="category" data-val="streetlight" onclick="setFilter('category','streetlight',this)">💡 Streetlight</button>
+          <button class="filter-chip" data-filter="category" data-val="garbage"     onclick="setFilter('category','garbage',this)">🗑️ Garbage</button>
+          <button class="filter-chip" data-filter="category" data-val="water"       onclick="setFilter('category','water',this)">🚰 Water</button>
+          <button class="filter-chip" data-filter="category" data-val="sewage"      onclick="setFilter('category','sewage',this)">🔧 Sewage</button>
+          <button class="filter-chip" data-filter="category" data-val="tree"        onclick="setFilter('category','tree',this)">🌳 Tree</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container" style="padding-top:32px;padding-bottom:48px">
+      <!-- Stats Strip -->
+      <div class="stats-strip" id="statsStrip">
+        <div class="stat-strip-item"><div class="stat-strip-num skeleton" style="width:60px;height:28px"></div><div class="stat-strip-label">Total</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-num skeleton" style="width:60px;height:28px"></div><div class="stat-strip-label">Open</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-num skeleton" style="width:60px;height:28px"></div><div class="stat-strip-label">In Progress</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-num skeleton" style="width:60px;height:28px"></div><div class="stat-strip-label">Resolved</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-num skeleton" style="width:60px;height:28px"></div><div class="stat-strip-label">Avg. Resolution</div></div>
+      </div>
+
+      <!-- Search -->
+      <div style="display:flex;gap:12px;margin-bottom:20px">
+        <input type="text" class="form-control" id="searchInput" placeholder="🔍 Search by title, location..." style="max-width:400px" oninput="debounceSearch()">
+        <select class="sort-select" id="wardFilter" onchange="loadComplaints()">
+          <option value="">All wards</option>
+          <option>K/W (Andheri West)</option>
+          <option>K/E (Andheri East)</option>
+          <option>H/W (Bandra West)</option>
+          <option>H/E (Bandra East)</option>
+          <option>D (Malabar Hill)</option>
+          <option>R/C (Dadar)</option>
+          <option>F/N (Malad)</option>
+        </select>
+      </div>
+
+      <!-- Complaint List -->
+      <div id="complaintList">
+        <!-- Skeleton loading -->
+        ${[1,2,3,4].map(() => `
+        <div class="complaint-card">
+          <div style="display:flex;gap:14px">
+            <div class="skeleton" style="width:48px;height:48px;border-radius:12px;flex-shrink:0"></div>
+            <div style="flex:1">
+              <div class="skeleton" style="width:70%;height:18px;margin-bottom:8px"></div>
+              <div class="skeleton" style="width:40%;height:14px"></div>
+            </div>
+          </div>
+        </div>`).join('')}
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    const filters = { status: '', category: '' };
+    let currentPage = 1;
+    let searchTimeout;
+
+    function setFilter(type, val, btn) {
+      filters[type] = val;
+      document.querySelectorAll(`[data-filter="${type}"]`).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentPage = 1;
+      loadComplaints();
+    }
+
+    function debounceSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(loadComplaints, 400);
+    }
+
+    async function loadComplaints() {
+      const sort = document.getElementById('sortSelect').value;
+      const ward = document.getElementById('wardFilter').value;
+      const search = document.getElementById('searchInput').value;
+
+      let url = `/complaints?page=${currentPage}&limit=10&sort=${sort}`;
+      if (filters.status)   url += `&status=${filters.status}`;
+      if (filters.category) url += `&category=${filters.category}`;
+      if (ward)             url += `&ward=${encodeURIComponent(ward)}`;
+
+      const list = document.getElementById('complaintList');
+      list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading...</div>';
+
+      try {
+        const data = await api.get(url);
+        renderComplaints(data.data, data.total, data.pages);
+      } catch(e) {
+        list.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load complaints</div><div class="empty-text">${e.message}</div></div>`;
+      }
+    }
+
+    function renderComplaints(complaints, total, pages) {
+      const list = document.getElementById('complaintList');
+      if (!complaints.length) {
+        list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">No complaints found</div><div class="empty-text">Try adjusting your filters</div></div>';
+        return;
+      }
+
+      const catBg = { pothole:'#FEF2F2', streetlight:'#FFFBEB', garbage:'#F0FDF4', water:'#EFF6FF', sewage:'#F5F3FF', tree:'#ECFDF5', other:'#F8FAFC' };
+
+      list.innerHTML = complaints.map(c => `
+        <div class="complaint-card">
+          <div class="complaint-card-header">
+            <div class="complaint-cat-icon" style="background:${catBg[c.category]||'#F8FAFC'}">${categoryIcons[c.category]||'📋'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:11px;color:var(--muted);margin-bottom:3px">${c.ticketId}</div>
+                  <h3 style="font-size:16px;font-weight:600;margin-bottom:0">${c.title}</h3>
+                </div>
+                <span class="status-badge status-${c.status}">${fmt.capitalize(c.status)}</span>
+              </div>
+              <div style="font-size:13px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                ${c.description?.slice(0,120)}${c.description?.length > 120 ? '...' : ''}
+              </div>
+            </div>
+          </div>
+          <div class="complaint-meta">
+            <span class="chip chip-gray">📍 ${c.location?.ward || c.location?.address || 'Mumbai'}</span>
+            <span class="chip chip-gray">🏷️ ${fmt.capitalize(c.category)}</span>
+            <span class="chip ${c.priority==='critical'?'chip-red':c.priority==='high'?'chip-amber':'chip-blue'}">${fmt.capitalize(c.priority)} priority</span>
+            ${c.department ? `<span class="chip chip-purple">🏢 ${c.department}</span>` : ''}
+            <span style="font-size:12px;color:var(--muted);margin-left:auto">${fmt.relativeTime(c.createdAt)}</span>
+          </div>
+          <div class="complaint-actions">
+            <button class="upvote-btn ${c.upvotes?.includes(api.getUser()?.id) ? 'active' : ''}" onclick="upvoteFromList('${c._id}',this)">
+              👍 ${c.upvoteCount || 0} upvotes
+            </button>
+            ${c.media?.length ? `<span style="font-size:12px;color:var(--muted)">📷 ${c.media.length} photo${c.media.length>1?'s':''}</span>` : ''}
+            ${c.comments?.length ? `<span style="font-size:12px;color:var(--muted)">💬 ${c.comments.length} comment${c.comments.length>1?'s':''}</span>` : ''}
+            <a href="track.html?id=${c.ticketId}" style="margin-left:auto">
+              <button class="btn btn-secondary btn-sm">View Details →</button>
+            </a>
+          </div>
+        </div>`).join('');
+
+      // Pagination
+      renderPagination(pages);
+    }
+
+    async function upvoteFromList(id, btn) {
+      if (!auth.isLoggedIn()) { toast.error('Please login to upvote'); return; }
+      try {
+        const res = await api.put(`/complaints/${id}/upvote`);
+        btn.classList.toggle('active');
+        btn.innerHTML = `👍 ${res.upvoteCount} upvotes`;
+        toast.success('Vote recorded!');
+      } catch(e) { toast.error(e.message); }
+    }
+
+    function renderPagination(pages) {
+      const el = document.getElementById('pagination');
+      if (pages <= 1) { el.innerHTML = ''; return; }
+      let html = '';
+      html += `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+      for (let i = 1; i <= Math.min(pages, 7); i++) {
+        html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+      }
+      html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===pages?'disabled':''}>›</button>`;
+      el.innerHTML = html;
+    }
+
+    function goPage(p) { currentPage = p; loadComplaints(); window.scrollTo(0,0); }
+
+    async function loadStats() {
+      try {
+        const data = await api.get('/complaints/stats/summary');
+        const byStatus = data.data.byStatus || [];
+        const get = (s) => (byStatus.find(x => x._id === s) || {}).count || 0;
+        document.getElementById('statsStrip').innerHTML = `
+          <div class="stat-strip-item"><div class="stat-strip-num" style="color:var(--blue)">${data.data.total}</div><div class="stat-strip-label">Total Complaints</div></div>
+          <div class="stat-strip-item"><div class="stat-strip-num" style="color:var(--red)">${get('submitted')}</div><div class="stat-strip-label">Open</div></div>
+          <div class="stat-strip-item"><div class="stat-strip-num" style="color:var(--amber)">${get('in_progress')}</div><div class="stat-strip-label">In Progress</div></div>
+          <div class="stat-strip-item"><div class="stat-strip-num" style="color:var(--green)">${get('resolved')}</div><div class="stat-strip-label">Resolved</div></div>
+          <div class="stat-strip-item"><div class="stat-strip-num" style="color:var(--purple)">4.2d</div><div class="stat-strip-label">Avg. Resolution</div></div>`;
+      } catch(e) {}
+    }
+
+    loadStats();
+    loadComplaints();
+
+    // Auto-refresh every 60s
+    setInterval(loadComplaints, 60000);
+  </script>
+</body>
+</html>

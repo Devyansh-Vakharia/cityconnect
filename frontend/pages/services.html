@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Government Services — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .service-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; margin-bottom:48px; }
+    .service-card { background:white; border:1px solid var(--border); border-radius:16px; padding:24px; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+    .service-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-2px); border-color:var(--blue); }
+    .service-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gradient,linear-gradient(90deg,var(--blue),#6366F1)); }
+    .service-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:14px; }
+    .service-card h3 { font-size:16px; font-weight:600; margin-bottom:6px; }
+    .service-card p { font-size:13px; color:var(--muted); line-height:1.6; }
+    .service-fee { display:inline-flex; align-items:center; gap:4px; background:var(--green-soft); color:#16A34A; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:500; margin-top:12px; }
+    .service-time { display:inline-flex; align-items:center; gap:4px; background:var(--blue-soft); color:#2563EB; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:500; margin-top:8px; margin-left:6px; }
+    .bill-card { background:white; border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    .bill-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+    .appt-slot { padding:10px 14px; border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:13px; text-align:center; transition:all 0.2s; }
+    .appt-slot:hover,.appt-slot.selected { background:var(--blue); color:white; border-color:var(--blue); }
+    .slots-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:8px; }
+    .step-wizard { display:flex; gap:0; margin-bottom:28px; }
+    .wizard-step { flex:1; text-align:center; padding:12px; border-bottom:2px solid var(--border); position:relative; }
+    .wizard-step.done { border-bottom-color:var(--green); }
+    .wizard-step.active { border-bottom-color:var(--blue); }
+    .wizard-num { width:26px; height:26px; border-radius:50%; background:var(--surface2); color:var(--muted); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; margin-bottom:4px; }
+    .wizard-step.done .wizard-num { background:var(--green); color:white; }
+    .wizard-step.active .wizard-num { background:var(--blue); color:white; }
+    .wizard-label { font-size:12px; color:var(--muted); }
+    .wizard-step.active .wizard-label { color:var(--blue); font-weight:500; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html">Complaints</a>
+        <a href="services.html" class="active">Services</a>
+        <a href="budget.html">Budget</a>
+        <a href="polls.html">Polls</a>
+        <a href="map.html">Live Map</a>
+        <a href="emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <a href="dashboard.html"><button class="btn-nav">Dashboard</button></a>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="login.html"><button class="btn-nav">Login</button></a>
+          <a href="register.html"><button class="btn-nav primary">Register</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <div class="page-header-inner">
+        <div class="page-header-tag">🏛️ Government Services</div>
+        <h1>Municipal Services Portal</h1>
+        <p>Apply for documents, pay bills, book appointments, and file RTI requests — all in one place.</p>
+      </div>
+    </div>
+
+    <div class="container" style="padding:40px 32px">
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="tab-docs"    onclick="switchTab('tab-docs',this)">📄 Documents</button>
+        <button class="tab-btn"        data-tab="tab-bills"   onclick="switchTab('tab-bills',this)">💰 Bill Payments</button>
+        <button class="tab-btn"        data-tab="tab-appt"    onclick="switchTab('tab-appt',this)">📅 Appointments</button>
+        <button class="tab-btn"        data-tab="tab-rti"     onclick="switchTab('tab-rti',this)">📜 RTI Portal</button>
+        <button class="tab-btn"        data-tab="tab-myservices" onclick="switchTab('tab-myservices',this)">📋 My Requests</button>
+      </div>
+
+      <!-- ─── DOCUMENTS ─────────────────────────────────── -->
+      <div id="tab-docs" class="tab-panel active">
+        <h2 style="font-size:20px;font-weight:600;margin-bottom:6px">Apply for Official Documents</h2>
+        <p style="font-size:14px;color:var(--muted);margin-bottom:28px">Upload supporting documents and e-sign digitally. No need to visit the office.</p>
+        <div class="service-grid">
+          <div class="service-card" onclick="openDocModal('birth_cert')" style="--gradient:linear-gradient(90deg,#3B82F6,#6366F1)">
+            <div class="service-icon" style="background:#EFF6FF">🍼</div>
+            <h3>Birth Certificate</h3>
+            <p>Apply for a birth certificate for a newborn or get a certified copy of an existing one.</p>
+            <div><span class="service-fee">₹50</span><span class="service-time">⏱ 7–10 days</span></div>
+          </div>
+          <div class="service-card" onclick="openDocModal('death_cert')" style="--gradient:linear-gradient(90deg,#6B7280,#374151)">
+            <div class="service-icon" style="background:#F1F5F9">🕊️</div>
+            <h3>Death Certificate</h3>
+            <p>Apply for a death certificate for municipal records, insurance or legal purposes.</p>
+            <div><span class="service-fee">₹50</span><span class="service-time">⏱ 7–10 days</span></div>
+          </div>
+          <div class="service-card" onclick="openDocModal('property_tax')" style="--gradient:linear-gradient(90deg,#10B981,#059669)">
+            <div class="service-icon" style="background:#ECFDF5">🏠</div>
+            <h3>Property Tax Receipt</h3>
+            <p>Download or apply for a certified property tax payment receipt for your property.</p>
+            <div><span class="service-fee">Free</span><span class="service-time">⏱ Instant</span></div>
+          </div>
+          <div class="service-card" onclick="openDocModal('building_permit')" style="--gradient:linear-gradient(90deg,#F59E0B,#D97706)">
+            <div class="service-icon" style="background:#FFFBEB">🏗️</div>
+            <h3>Building Permit</h3>
+            <p>Apply for construction permits, renovation approvals, or occupancy certificates.</p>
+            <div><span class="service-fee">₹500+</span><span class="service-time">⏱ 30 days</span></div>
+          </div>
+          <div class="service-card" onclick="openDocModal('noc')" style="--gradient:linear-gradient(90deg,#8B5CF6,#6D28D9)">
+            <div class="service-icon" style="background:#F5F3FF">📋</div>
+            <h3>NOC Certificate</h3>
+            <p>No Objection Certificate for business licenses, vehicle transfers, or property dealings.</p>
+            <div><span class="service-fee">₹100</span><span class="service-time">⏱ 15 days</span></div>
+          </div>
+          <div class="service-card" onclick="openDocModal('domicile')" style="--gradient:linear-gradient(90deg,#EF4444,#DC2626)">
+            <div class="service-icon" style="background:#FEF2F2">🗺️</div>
+            <h3>Domicile Certificate</h3>
+            <p>Proof of residence for educational admissions, government jobs, and state benefits.</p>
+            <div><span class="service-fee">₹20</span><span class="service-time">⏱ 10 days</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── BILL PAYMENTS ──────────────────────────────── -->
+      <div id="tab-bills" class="tab-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+          <div>
+            <h2 style="font-size:20px;font-weight:600;margin-bottom:4px">Bill Payments</h2>
+            <p style="font-size:14px;color:var(--muted)">Pay property tax, water and electricity bills online with auto-reminders.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openBillModal()">+ Add Bill</button>
+        </div>
+
+        <!-- Due Soon Alert -->
+        <div class="alert alert-warning" id="billAlert" style="display:none">
+          ⚠️ You have bills due within 7 days. Pay now to avoid late charges.
+        </div>
+
+        <!-- Quick Pay Buttons -->
+        <div class="grid-3" style="margin-bottom:28px">
+          <div class="card" style="text-align:center;cursor:pointer" onclick="openQuickPay('property_tax')">
+            <div style="font-size:32px;margin-bottom:8px">🏠</div>
+            <div style="font-weight:600;font-size:15px">Property Tax</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">MCGM Property Tax Portal</div>
+            <button class="btn btn-primary btn-sm" style="margin-top:12px;width:100%">Pay Now</button>
+          </div>
+          <div class="card" style="text-align:center;cursor:pointer" onclick="openQuickPay('water')">
+            <div style="font-size:32px;margin-bottom:8px">🚰</div>
+            <div style="font-weight:600;font-size:15px">Water Bill</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">MCGM Hydraulic Dept.</div>
+            <button class="btn btn-primary btn-sm" style="margin-top:12px;width:100%">Pay Now</button>
+          </div>
+          <div class="card" style="text-align:center;cursor:pointer" onclick="openQuickPay('electricity')">
+            <div style="font-size:32px;margin-bottom:8px">⚡</div>
+            <div style="font-weight:600;font-size:15px">Electricity</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">BEST / Adani / Tata Power</div>
+            <button class="btn btn-primary btn-sm" style="margin-top:12px;width:100%">Pay Now</button>
+          </div>
+        </div>
+
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:14px">Payment History</h3>
+        <div id="billsList">
+          <div style="font-size:13px;color:var(--muted);padding:20px;text-align:center">⏳ Loading your bills...</div>
+        </div>
+      </div>
+
+      <!-- ─── APPOINTMENTS ───────────────────────────────── -->
+      <div id="tab-appt" class="tab-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+          <div>
+            <h2 style="font-size:20px;font-weight:600;margin-bottom:4px">Book Appointments</h2>
+            <p style="font-size:14px;color:var(--muted)">Schedule visits to ward offices, passport centers and more.</p>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:32px">
+          <!-- Booking Form -->
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:600;margin-bottom:20px">📅 New Appointment</h3>
+            <div class="form-group">
+              <label class="form-label">Service Type</label>
+              <select class="form-control" id="apptType" onchange="loadSlots()">
+                <option value="">Select service...</option>
+                <option value="ward_office">Ward Office</option>
+                <option value="passport">Passport Facilitation</option>
+                <option value="ration_card">Ration Card</option>
+                <option value="property">Property Registration</option>
+                <option value="birth_death">Birth/Death Records</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Office Location</label>
+              <select class="form-control" id="apptOffice">
+                <option>Andheri Ward Office (K/W)</option>
+                <option>Bandra Ward Office (H/W)</option>
+                <option>Dadar Ward Office (R/C)</option>
+                <option>Malad Ward Office (P/N)</option>
+                <option>Borivali Ward Office (R/N)</option>
+                <option>MCGM HQ, CST Road</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Preferred Date</label>
+              <input type="date" class="form-control" id="apptDate" onchange="loadSlots()" min="">
+            </div>
+            <div class="form-group" id="slotsGroup" style="display:none">
+              <label class="form-label">Available Time Slots</label>
+              <div class="slots-grid" id="slotsGrid"></div>
+              <input type="hidden" id="selectedSlot">
+            </div>
+            <div class="form-group" id="purposeGroup" style="display:none">
+              <label class="form-label">Purpose / Notes</label>
+              <textarea class="form-control" id="apptPurpose" placeholder="Brief description of your visit purpose..." style="min-height:70px"></textarea>
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="bookAppointment()">📅 Book Appointment</button>
+          </div>
+
+          <!-- My Appointments -->
+          <div>
+            <h3 style="font-size:16px;font-weight:600;margin-bottom:14px">My Appointments</h3>
+            <div id="myAppts">
+              <div style="font-size:13px;color:var(--muted)">Loading...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── RTI PORTAL ─────────────────────────────────── -->
+      <div id="tab-rti" class="tab-panel">
+        <div class="grid-2" style="gap:32px">
+          <div>
+            <h2 style="font-size:20px;font-weight:600;margin-bottom:6px">📜 File an RTI Request</h2>
+            <p style="font-size:14px;color:var(--muted);margin-bottom:24px">The Right to Information Act gives every citizen the right to ask government departments for information. You must receive a reply within 30 days.</p>
+
+            <div class="alert alert-info" style="margin-bottom:20px">
+              ℹ️ RTI fee is <strong>₹10</strong> (BPL applicants: free). Response expected within 30 days by law.
+            </div>
+
+            <div class="card">
+              <div class="form-group">
+                <label class="form-label">Subject</label>
+                <input type="text" class="form-control" id="rtiSubject" placeholder="e.g. Information about road repair budget for Ward K/W">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Government Department</label>
+                <select class="form-control" id="rtiDept">
+                  <option>Roads & Infrastructure</option>
+                  <option>Solid Waste Management</option>
+                  <option>Hydraulic Engineering</option>
+                  <option>Electrical Department</option>
+                  <option>Town Planning</option>
+                  <option>Finance Department</option>
+                  <option>Health Department</option>
+                  <option>Education Department</option>
+                  <option>MCGM Administration</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Detailed Description *</label>
+                <textarea class="form-control" id="rtiDesc" placeholder="Clearly describe what information you are seeking. Be specific about time period, location, project or official if relevant." style="min-height:120px"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Specific Queries (one per line)</label>
+                <textarea class="form-control" id="rtiQueries" placeholder="1. What was the total budget allocated for road repairs in Ward K/W in FY 2025-26?&#10;2. How many kilometers of road were repaired?&#10;3. Which contractor was awarded the work?" style="min-height:100px"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Supporting Documents (optional)</label>
+                <div class="drop-zone" style="padding:20px" onclick="document.getElementById('rtiDocs').click()">
+                  <div style="font-size:13px;color:var(--muted)">📎 Attach relevant documents · PDF, JPG, PNG</div>
+                </div>
+                <input type="file" id="rtiDocs" multiple accept=".pdf,.jpg,.png" style="display:none">
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--surface);border-radius:8px;margin-bottom:16px">
+                <span style="font-size:14px">RTI Application Fee</span>
+                <span style="font-weight:700;color:var(--blue)">₹10</span>
+              </div>
+              <button class="btn btn-primary" style="width:100%" onclick="submitRTI()">📤 Submit RTI Request</button>
+            </div>
+          </div>
+
+          <!-- RTI Guide -->
+          <div>
+            <h3 style="font-size:16px;font-weight:600;margin-bottom:16px">📖 RTI Guide</h3>
+            <div class="card" style="margin-bottom:16px">
+              <h4 style="font-size:14px;font-weight:600;margin-bottom:12px">What can you ask for?</h4>
+              <div style="font-size:13px;color:var(--ink2);line-height:2">
+                ✅ Documents held by any govt office<br>
+                ✅ Budget allocations & expenditures<br>
+                ✅ Details of any official work/project<br>
+                ✅ Status of pending applications<br>
+                ✅ Minutes of meetings, orders, circulars<br>
+                ❌ Cabinet papers (some exemptions)<br>
+                ❌ Personal info of individuals<br>
+                ❌ Security/intelligence information
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:16px">
+              <h4 style="font-size:14px;font-weight:600;margin-bottom:10px">Timeline</h4>
+              <div class="timeline">
+                <div class="timeline-item"><div class="timeline-dot done">✓</div><div class="timeline-title">Submit & Pay ₹10</div><div class="timeline-time">Day 0</div></div>
+                <div class="timeline-item"><div class="timeline-dot">2</div><div class="timeline-title">Acknowledgment</div><div class="timeline-time">Within 5 days</div></div>
+                <div class="timeline-item"><div class="timeline-dot">3</div><div class="timeline-title">Response due</div><div class="timeline-time">Within 30 days</div></div>
+                <div class="timeline-item"><div class="timeline-dot">4</div><div class="timeline-title">First Appeal (if needed)</div><div class="timeline-time">Day 30–60</div></div>
+              </div>
+            </div>
+            <div class="card">
+              <h4 style="font-size:14px;font-weight:600;margin-bottom:10px">My RTI Requests</h4>
+              <div id="myRTIs"><div style="font-size:13px;color:var(--muted)">Login to view your RTI requests</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── MY SERVICES ────────────────────────────────── -->
+      <div id="tab-myservices" class="tab-panel">
+        <h2 style="font-size:20px;font-weight:600;margin-bottom:20px">My Service Requests</h2>
+        <div class="tab-bar" style="margin-bottom:20px">
+          <button class="tab-btn active" onclick="loadMyServices('documents')">Documents</button>
+
+          <button class="tab-btn" onclick="loadMyServices('bills')">Bills</button>
+
+
+          <button class="tab-btn" onclick="loadMyServices('appointments')">Appointments</button>
+
+
+          <button class="tab-btn" onclick="loadMyServices('rti')">RTI</button>
+
+        </div>
+        <div id="myServicesContent">
+          <div style="font-size:13px;color:var(--muted);text-align:center;padding:40px">Select a category above to view your requests</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Document Application Modal -->
+  <div class="modal-overlay" id="docModal">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-header">
+        <h3 class="modal-title" id="docModalTitle">Apply for Document</h3>
+        <button class="modal-close" onclick="modal.close('docModal')">✕</button>
+      </div>
+      <div id="docModalBody">
+        <!-- Dynamically filled -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Pay Modal -->
+  <div class="modal-overlay" id="payModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="payModalTitle">Pay Bill</h3>
+        <button class="modal-close" onclick="modal.close('payModal')">✕</button>
+      </div>
+      <div>
+        <div class="form-group">
+          <label class="form-label">Bill / Consumer Number</label>
+          <input type="text" class="form-control" id="payBillNum" placeholder="Enter your bill number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount (₹)</label>
+          <input type="number" class="form-control" id="payAmount" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Period</label>
+          <input type="text" class="form-control" id="payPeriod" placeholder="e.g. Q2 2026">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select class="form-control" id="payMethod">
+            <option>UPI</option><option>Net Banking</option><option>Credit Card</option><option>Debit Card</option>
+          </select>
+        </div>
+        <div class="alert alert-info">ℹ️ You'll be redirected to the secure payment gateway after clicking Pay.</div>
+        <button class="btn btn-primary" style="width:100%" onclick="processPay()">💳 Proceed to Pay</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    // Set min date for appointments
+    document.getElementById('apptDate').min = new Date().toISOString().split('T')[0];
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      if (tabId === 'tab-bills' && auth.isLoggedIn()) loadBills();
+      if (tabId === 'tab-appt' && auth.isLoggedIn()) loadMyAppts();
+    }
+
+    // ─── DOCUMENTS ────────────────────────────────────────
+    const docForms = {
+      birth_cert: {
+        title: '🍼 Birth Certificate Application',
+        fields: [
+          { label: "Child's Full Name", name: 'childName', type: 'text', required: true },
+          { label: 'Date of Birth', name: 'dob', type: 'date', required: true },
+          { label: 'Place of Birth (Hospital)', name: 'hospital', type: 'text', required: true },
+          { label: "Father's Name", name: 'fatherName', type: 'text' },
+          { label: "Mother's Name", name: 'motherName', type: 'text' },
+          { label: 'Home Address', name: 'address', type: 'textarea' },
+        ],
+        docs: ['Hospital discharge summary', 'Aadhaar of parents', 'Marriage certificate']
+      },
+      death_cert: {
+        title: '🕊️ Death Certificate Application',
+        fields: [
+          { label: "Deceased's Full Name", name: 'deceasedName', type: 'text', required: true },
+          { label: 'Date of Death', name: 'dod', type: 'date', required: true },
+          { label: 'Place of Death', name: 'place', type: 'text' },
+          { label: 'Cause of Death', name: 'cause', type: 'text' },
+          { label: "Applicant's Relation", name: 'relation', type: 'text' },
+        ],
+        docs: ['Hospital death certificate', 'Aadhaar of deceased', 'Applicant ID proof']
+      },
+      property_tax: { title: '🏠 Property Tax Receipt', fields: [{ label: 'Property Account No.', name: 'propNo', type: 'text', required: true }], docs: [] },
+      building_permit: {
+        title: '🏗️ Building Permit Application',
+        fields: [
+          { label: 'Plot/Survey Number', name: 'plotNo', type: 'text', required: true },
+          { label: 'Type of Construction', name: 'constructType', type: 'text' },
+          { label: 'Total Area (sq ft)', name: 'area', type: 'number' },
+          { label: 'Number of Floors', name: 'floors', type: 'number' },
+        ],
+        docs: ['Property ownership proof', 'Architect-approved drawings', 'Land survey report']
+      },
+      noc: { title: '📋 NOC Application', fields: [{ label: 'Purpose of NOC', name: 'purpose', type: 'text', required: true }, { label: 'Description', name: 'desc', type: 'textarea' }], docs: ['ID proof', 'Address proof'] },
+      domicile: { title: '🗺️ Domicile Certificate', fields: [{ label: 'Full Name', name: 'name', type: 'text', required: true }, { label: 'Years of Residence', name: 'years', type: 'number' }, { label: 'Purpose', name: 'purpose', type: 'text' }], docs: ['Aadhaar / Voter ID', 'Utility bill', 'School leaving certificate'] },
+    };
+
+    function openDocModal(type) {
+      if (!auth.requireAuth()) return;
+      const cfg = docForms[type];
+      document.getElementById('docModalTitle').textContent = cfg.title;
+      document.getElementById('docModalBody').innerHTML = `
+        <form id="docForm" onsubmit="submitDoc(event,'${type}')">
+          ${cfg.fields.map(f => `
+            <div class="form-group">
+              <label class="form-label">${f.label}${f.required ? ' *' : ''}</label>
+              ${f.type === 'textarea' ? `<textarea class="form-control" name="${f.name}" ${f.required?'required':''}></textarea>`
+                : `<input type="${f.type}" class="form-control" name="${f.name}" ${f.required?'required':''}>`}
+            </div>`).join('')}
+          ${cfg.docs.length ? `
+            <div class="form-group">
+              <label class="form-label">Required Documents</label>
+              <div class="alert alert-info" style="font-size:13px">
+                📎 Please upload: ${cfg.docs.map(d => `<strong>${d}</strong>`).join(', ')}
+              </div>
+              <input type="file" class="form-control" name="documents" multiple accept=".pdf,.jpg,.png">
+            </div>` : ''}
+          <div class="form-group">
+            <label class="form-label">E-Signature</label>
+            <canvas id="signCanvas" width="100%" height="80" style="border:1px solid var(--border);border-radius:8px;width:100%;touch-action:none;background:white"></canvas>
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearSign()">Clear</button>
+              <span style="font-size:12px;color:var(--muted);align-self:center">Sign above using mouse or touch</span>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">📤 Submit Application</button>
+        </form>`;
+      modal.open('docModal');
+      initSignaturePad();
+    }
+
+    let signCanvas, signCtx, signing = false, signData = '';
+    function initSignaturePad() {
+      signCanvas = document.getElementById('signCanvas');
+      if (!signCanvas) return;
+      signCtx = signCanvas.getContext('2d');
+      signCanvas.width = signCanvas.offsetWidth || 400;
+      signCanvas.addEventListener('mousedown', () => signing = true);
+      signCanvas.addEventListener('mouseup', () => { signing = false; signData = signCanvas.toDataURL(); });
+      signCanvas.addEventListener('mousemove', e => {
+        if (!signing) return;
+        const r = signCanvas.getBoundingClientRect();
+        signCtx.beginPath(); signCtx.arc(e.clientX - r.left, e.clientY - r.top, 1.5, 0, Math.PI*2);
+        signCtx.fillStyle = '#0F172A'; signCtx.fill();
+      });
+    }
+    function clearSign() { if (signCtx) signCtx.clearRect(0,0,9999,9999); signData = ''; }
+
+    async function submitDoc(e, type) {
+      e.preventDefault();
+      try {
+        const formEl = document.getElementById('docForm');
+        const fd = new FormData(formEl);
+        fd.append('type', type);
+        fd.append('signature', signData);
+        const formData = {};
+        for (const [k, v] of fd.entries()) if (k !== 'documents') formData[k] = v;
+        fd.set('formData', JSON.stringify(formData));
+
+        const res = await fetch(`${API_BASE}/documents`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${api.getToken()}` },
+          body: fd
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+        modal.close('docModal');
+        toast.success(`Application submitted! Tracking ID: ${data.data.trackingId}`);
+      } catch(err) { toast.error(err.message); }
+    }
+
+    // ─── BILLS ────────────────────────────────────────────
+    let currentPayType = '';
+    function openBillModal() { if (!auth.requireAuth()) return; modal.open('payModal'); }
+    function openQuickPay(type) { if (!auth.requireAuth()) return; currentPayType = type; document.getElementById('payModalTitle').textContent = `Pay ${fmt.capitalize(type)} Bill`; modal.open('payModal'); }
+
+    async function processPay() {
+      const num = document.getElementById('payBillNum').value.trim();
+      const amt = document.getElementById('payAmount').value;
+      if (!num || !amt) { toast.error('Please fill all fields'); return; }
+      try {
+        await api.post('/bills', { billType: currentPayType || 'property_tax', billNumber: num, amount: amt, period: document.getElementById('payPeriod').value, status: 'paid', paidAt: new Date(), paymentMethod: document.getElementById('payMethod').value, transactionId: `TXN-${Date.now()}` });
+        modal.close('payModal');
+        toast.success('Payment recorded successfully!');
+        loadBills();
+      } catch(e) { toast.error(e.message); }
+    }
+
+    async function loadBills() {
+      if (!auth.isLoggedIn()) { document.getElementById('billsList').innerHTML = '<div style="font-size:13px;color:var(--muted)">Login to view your bills</div>'; return; }
+      try {
+        const data = await api.get('/bills');
+        const billBg = { property_tax:'#ECFDF5', water:'#EFF6FF', electricity:'#FFFBEB' };
+        const billIcon = { property_tax:'🏠', water:'🚰', electricity:'⚡' };
+        document.getElementById('billsList').innerHTML = data.data.length ? data.data.map(b => `
+          <div class="bill-card">
+            <div class="bill-icon" style="background:${billBg[b.billType]||'var(--surface)'}">${billIcon[b.billType]||'💰'}</div>
+            <div style="flex:1">
+              <div style="font-weight:600;font-size:15px">${fmt.capitalize(b.billType)}</div>
+              <div style="font-size:12px;color:var(--muted)">${b.billNumber || ''} · ${b.period || ''}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:700;font-size:16px">${fmt.currency(b.amount)}</div>
+              <span class="chip ${b.status==='paid'?'chip-green':b.status==='overdue'?'chip-red':'chip-amber'}">${fmt.capitalize(b.status)}</span>
+            </div>
+            ${b.status !== 'paid' ? `<button class="btn btn-primary btn-sm" onclick="markBillPaid('${b._id}')">Pay Now</button>` : `<div style="font-size:12px;color:var(--muted)">${fmt.date(b.paidAt)}</div>`}
+          </div>`).join('') : '<div style="text-align:center;padding:40px;color:var(--muted)">No bills found. Add a bill to track payments.</div>';
+      } catch(e) { console.error(e); }
+    }
+
+    async function markBillPaid(id) {
+      try { await api.put(`/bills/${id}/pay`, { paymentMethod: 'UPI', transactionId: `TXN-${Date.now()}` }); toast.success('Bill marked as paid!'); loadBills(); } catch(e) { toast.error(e.message); }
+    }
+
+    // ─── APPOINTMENTS ─────────────────────────────────────
+    async function loadSlots() {
+      const date = document.getElementById('apptDate').value;
+      const type = document.getElementById('apptType').value;
+      const office = document.getElementById('apptOffice').value;
+      if (!date || !type) return;
+
+      document.getElementById('slotsGroup').style.display = 'block';
+      document.getElementById('purposeGroup').style.display = 'block';
+
+      // Simulated slots
+      const slots = ['09:00','09:30','10:00','10:30','11:00','11:30','14:00','14:30','15:00','15:30'];
+      document.getElementById('slotsGrid').innerHTML = slots.map(s => `
+        <div class="appt-slot" onclick="selectSlot('${s}',this)">${s}</div>`).join('');
+    }
+
+    function selectSlot(slot, el) {
+      document.querySelectorAll('.appt-slot').forEach(s => s.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('selectedSlot').value = slot;
+    }
+
+    async function bookAppointment() {
+      if (!auth.requireAuth()) return;
+      const type = document.getElementById('apptType').value;
+      const date = document.getElementById('apptDate').value;
+      const slot = document.getElementById('selectedSlot').value;
+      if (!type || !date || !slot) { toast.error('Please select type, date and time slot'); return; }
+      try {
+        const res = await api.post('/appointments', { type, date, timeSlot: slot, office: document.getElementById('apptOffice').value, purpose: document.getElementById('apptPurpose').value });
+        toast.success(`Appointment booked! Token: ${res.data.tokenNumber}`);
+        loadMyAppts();
+      } catch(e) { toast.error(e.message); }
+    }
+
+    async function loadMyAppts() {
+      if (!auth.isLoggedIn()) return;
+      try {
+        const data = await api.get('/appointments');
+        const el = document.getElementById('myAppts');
+        el.innerHTML = data.data.length ? data.data.map(a => `
+          <div class="card" style="margin-bottom:10px;padding:14px">
+            <div style="display:flex;justify-content:space-between;align-items:start">
+              <div>
+                <div style="font-weight:600;font-size:14px">${fmt.capitalize(a.type)}</div>
+                <div style="font-size:12px;color:var(--muted)">${a.office}</div>
+                <div style="font-size:12px;margin-top:4px">📅 ${fmt.date(a.date)} · ${a.timeSlot} · 🎫 ${a.tokenNumber}</div>
+              </div>
+              <span class="chip ${a.status==='confirmed'?'chip-green':a.status==='cancelled'?'chip-red':'chip-blue'}">${fmt.capitalize(a.status)}</span>
+            </div>
+            ${a.status === 'booked' ? `<button class="btn btn-danger btn-sm" style="margin-top:8px" onclick="cancelAppt('${a._id}')">Cancel</button>` : ''}
+          </div>`).join('') : '<div style="font-size:13px;color:var(--muted)">No appointments yet</div>';
+      } catch(e) {}
+    }
+
+    async function cancelAppt(id) {
+      try { await api.put(`/appointments/${id}/cancel`); toast.success('Appointment cancelled'); loadMyAppts(); } catch(e) { toast.error(e.message); }
+    }
+
+    // ─── RTI ─────────────────────────────────────────────
+    async function submitRTI() {
+      if (!auth.requireAuth()) return;
+      const subject = document.getElementById('rtiSubject').value.trim();
+      const desc = document.getElementById('rtiDesc').value.trim();
+      if (!subject || !desc) { toast.error('Please fill in subject and description'); return; }
+      const queries = document.getElementById('rtiQueries').value.trim().split('\n').filter(Boolean);
+      try {
+        const fd = new FormData();
+        fd.append('subject', subject);
+        fd.append('department', document.getElementById('rtiDept').value);
+        fd.append('description', desc);
+        fd.append('specificQueries', JSON.stringify(queries));
+        const files = document.getElementById('rtiDocs').files;
+        Array.from(files).forEach(f => fd.append('attachments', f));
+
+        const res = await fetch(`${API_BASE}/rti`, { method:'POST', headers:{ 'Authorization':`Bearer ${api.getToken()}` }, body: fd });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+        toast.success(`RTI filed! Tracking ID: ${data.data.trackingId}`);
+        document.getElementById('rtiSubject').value = '';
+        document.getElementById('rtiDesc').value = '';
+        document.getElementById('rtiQueries').value = '';
+      } catch(e) { toast.error(e.message); }
+    }
+
+// ─── MY REQUESTS FUNCTIONS ──────────────────────────────\nasync function loadMyDocs() {\n  if (!auth.isLoggedIn()) { document.getElementById('myServicesContent').innerHTML = '<div style="font-size:13px;color:var(--muted)">Login to view your documents</div>'; return; }\n  try {\n    const data = await api.get('/documents');\n    document.getElementById('myServicesContent').innerHTML = data.data.length ? `\n      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">\n        <h3 style="font-size:18px;font-weight:600">Your Document Requests (${data.data.length})</h3>\n        <button class="btn btn-primary btn-sm" onclick="loadMyDocs()">⟳ Refresh</button>\n      </div>\n      ${data.data.map(d => `\n        <div class="card" style="margin-bottom:16px;padding:20px">\n          <div style="display:flex;justify-content:space-between;align-items:start">\n            <div>\n              <div style="font-weight:600;font-size:15px">${d.type.toUpperCase().replace('_',' ')}</div>\n              <div style="font-size:12px;color:var(--muted)">ID: ${d.trackingId}</div>\n              <div style="font-size:12px;margin-top:6px">📅 ${fmt.date(d.createdAt)} · ${fmt.capitalize(d.status)}</div>\n            </div>\n            <span class="chip chip-${d.status==='approved'?'green':d.status==='rejected'?'red':d.status==='pending'?'amber':'blue'}">${fmt.capitalize(d.status)}</span>\n          </div>\n        </div>`).join('')}` : '<div style="text-align:center;padding:40px;color:var(--muted)">No document requests yet</div>';\n  } catch(e) { console.error(e); }\n}\n\nasync function loadMyBills() {\n  if (!auth.isLoggedIn()) return;\n  try {\n    const data = await api.get('/bills');\n    document.getElementById('myServicesContent').innerHTML = `\n      <h3 style="font-size:18px;font-weight:600;margin-bottom:20px">Your Bills (${data.data.length})</h3>\n      ${data.data.map(b => `\n        <div class="card" style="margin-bottom:12px">\n          <div style="display:flex;justify-content:space-between">\n            <span>${fmt.capitalize(b.billType)}</span>\n            <span>${fmt.currency(b.amount)}</span>\n            <span class="chip chip-${b.status}">${b.status}</span>\n          </div>\n        </div>`).join('') || '<div style="text-align:center;padding:40px;color:var(--muted)">No bills</div>'}`;\n  } catch(e) {}\n}\n\nasync function loadMyAppts() {\n  if (!auth.isLoggedIn()) return;\n  try {\n    const data = await api.get('/appointments');\n    document.getElementById('myServicesContent').innerHTML = `\n      <h3 style="font-size:18px;font-weight:600;margin-bottom:20px">Your Appointments (${data.data.length})</h3>\n      ${data.data.map(a => `\n        <div class="card">\n          <div style="display:flex;justify-content:space-between">\n            <span>${a.type} · ${a.date}</span>\n            <span>${a.status}</span>\n          </div>\n        </div>`).join('') || '<div style="text-align:center;padding:40px;color:var(--muted)">No appointments</div>'}`;\n  } catch(e) {}\n}\n\nasync function loadMyRTIs() {\n  if (!auth.isLoggedIn()) return;\n  try {\n    const data = await api.get('/rti');\n    document.getElementById('myServicesContent').innerHTML = `\n      <h3 style="font-size:18px;font-weight:600;margin-bottom:20px">Your RTI Requests (${data.data.length})</h3>\n      ${data.data.map(r => `\n        <div class="card">\n          <div style="display:flex;justify-content:space-between">\n            <span>${r.subject}</span>\n            <span>${r.status}</span>\n          </div>\n        </div>`).join('') || '<div style="text-align:center;padding:40px;color:var(--muted)">No RTI requests</div>'}`;\n  } catch(e) {}\n}\n\n// Init\n    if (auth.isLoggedIn()) { \n      loadBills(); \n      loadMyAppts(); \n      loadMyDocs(); \n    }\n  </script>\n</body>\n</html>

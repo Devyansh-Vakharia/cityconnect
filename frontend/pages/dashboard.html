@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    .dashboard-grid { display: grid; grid-template-columns: 260px 1fr; gap: 28px; padding: 36px 0; }
+    .profile-card { background: linear-gradient(135deg, #1E3A5F, #0F172A); color: white; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 16px; }
+    .avatar-circle { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), #6366F1); color: white; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; font-family: 'Sora', sans-serif; margin: 0 auto 12px; }
+    .level-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.12); border-radius: 20px; padding: 4px 12px; font-size: 12px; margin-top: 10px; }
+    .sidebar-menu-item { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 8px; font-size: 14px; color: var(--ink2); cursor: pointer; transition: all 0.2s; margin-bottom: 2px; border: none; background: transparent; width: 100%; font-family: 'DM Sans', sans-serif; }
+    .sidebar-menu-item:hover, .sidebar-menu-item.active { background: var(--blue-soft); color: var(--blue); }
+    .sidebar-menu-item .menu-icon { width: 20px; text-align: center; font-size: 16px; }
+    .content-section { display: none; }
+    .content-section.active { display: block; }
+    .complaint-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .complaint-row:last-child { border-bottom: none; }
+    .activity-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .activity-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+    .points-history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px,1fr)); gap: 12px; }
+    .badge-item { text-align: center; padding: 14px 10px; border: 1px solid var(--border); border-radius: 10px; }
+    .badge-icon { font-size: 28px; margin-bottom: 6px; }
+    .badge-name { font-size: 11px; color: var(--muted); }
+    .notif-item { display: flex; gap: 12px; padding: 14px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); transition: background 0.15s; }
+    .notif-item.unread { background: var(--blue-soft); border-color: #BFDBFE; }
+    .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex-shrink: 0; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html">Complaints</a>
+        <a href="services.html">Services</a>
+        <a href="budget.html">Budget</a>
+        <a href="polls.html">Polls</a>
+        <a href="map.html">Live Map</a>
+        <a href="emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="position:relative">
+            <button class="icon-btn" onclick="switchSection('notifs')">🔔</button>
+            <span class="badge-dot" id="notifDot" style="display:none"></span>
+          </div>
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="container">
+      <div class="dashboard-grid">
+
+        <!-- ─── SIDEBAR ─────────────────────────────────── -->
+        <div class="sidebar">
+          <!-- Profile Card -->
+          <div class="profile-card">
+            <div class="avatar-circle" id="avatarCircle">R</div>
+            <div style="font-size:16px;font-weight:600" id="profileName">Loading...</div>
+            <div style="font-size:12px;opacity:0.6;margin-top:2px" id="profileWard"></div>
+            <div class="level-badge">
+              ⭐ <span id="profilePoints">0</span> Civic Points
+            </div>
+            <div style="margin-top:14px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.6;margin-bottom:5px">
+                <span>Level Progress</span>
+                <span id="levelLabel">Citizen</span>
+              </div>
+              <div style="height:5px;background:rgba(255,255,255,0.15);border-radius:3px">
+                <div id="levelBar" style="height:100%;background:#60A5FA;border-radius:3px;transition:width 0.5s;width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation -->
+          <div class="card" style="padding:10px">
+            <button class="sidebar-menu-item active" onclick="switchSection('overview',this)"><span class="menu-icon">🏠</span> Overview</button>
+            <button class="sidebar-menu-item" onclick="switchSection('mycomplaints',this)"><span class="menu-icon">📍</span> My Complaints</button>
+            <button class="sidebar-menu-item" onclick="switchSection('services-hist',this)"><span class="menu-icon">📄</span> My Services</button>
+            <button class="sidebar-menu-item" onclick="switchSection('notifs',this)"><span class="menu-icon">🔔</span> Notifications <span id="unreadBadge" style="display:none;background:var(--red);color:white;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:auto"></span></button>
+            <button class="sidebar-menu-item" onclick="switchSection('points',this)"><span class="menu-icon">⭐</span> Points & Badges</button>
+            <button class="sidebar-menu-item" onclick="switchSection('settings',this)"><span class="menu-icon">⚙️</span> Account Settings</button>
+            <div style="border-top:1px solid var(--border);margin:8px 0;padding-top:8px">
+              <a href="complaint-submit.html" style="display:block"><button class="sidebar-menu-item" style="color:var(--blue)"><span class="menu-icon">➕</span> New Complaint</button></a>
+              <a href="services.html" style="display:block"><button class="sidebar-menu-item"><span class="menu-icon">🏛️</span> Gov Services</button></a>
+              <button class="sidebar-menu-item" style="color:var(--red)" onclick="auth.logout()"><span class="menu-icon">🚪</span> Logout</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── MAIN CONTENT ──────────────────────────── -->
+        <div>
+
+          <!-- OVERVIEW -->
+          <div id="section-overview" class="content-section active">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+              <div>
+                <h2 style="font-size:22px;font-weight:600">Good morning 👋</h2>
+                <p style="font-size:14px;color:var(--muted)" id="overviewSubtitle">Here's what's happening in your ward today.</p>
+              </div>
+              <a href="complaint-submit.html"><button class="btn btn-primary">+ Report Issue</button></a>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid" style="margin-bottom:24px" id="overviewStats">
+              <div class="stat-box skeleton" style="height:90px"></div>
+              <div class="stat-box skeleton" style="height:90px"></div>
+              <div class="stat-box skeleton" style="height:90px"></div>
+              <div class="stat-box skeleton" style="height:90px"></div>
+            </div>
+
+            <!-- Recent Complaints + Chart -->
+            <div class="grid-2" style="margin-bottom:24px">
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                  <h3 style="font-size:15px;font-weight:600">Recent Complaints</h3>
+                  <button class="btn btn-secondary btn-sm" onclick="switchSection('mycomplaints')">View all</button>
+                </div>
+                <div id="recentComplaints"><div style="font-size:13px;color:var(--muted)">Loading...</div></div>
+              </div>
+              <div class="card">
+                <h3 style="font-size:15px;font-weight:600;margin-bottom:16px">Complaint Status</h3>
+                <canvas id="statusChart" height="200"></canvas>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <h3 style="font-size:16px;font-weight:600;margin-bottom:14px">Quick Actions</h3>
+            <div class="grid-4">
+              <a href="complaint-submit.html" class="card" style="text-align:center;cursor:pointer;padding:18px">
+                <div style="font-size:28px;margin-bottom:8px">📍</div>
+                <div style="font-size:13px;font-weight:500">Report Issue</div>
+              </a>
+              <a href="track.html" class="card" style="text-align:center;cursor:pointer;padding:18px">
+                <div style="font-size:28px;margin-bottom:8px">🔍</div>
+                <div style="font-size:13px;font-weight:500">Track Complaint</div>
+              </a>
+              <a href="services.html" class="card" style="text-align:center;cursor:pointer;padding:18px">
+                <div style="font-size:28px;margin-bottom:8px">📄</div>
+                <div style="font-size:13px;font-weight:500">Apply for Docs</div>
+              </a>
+              <a href="emergency.html" class="card" style="text-align:center;cursor:pointer;padding:18px;border-color:#FECACA">
+                <div style="font-size:28px;margin-bottom:8px">🆘</div>
+                <div style="font-size:13px;font-weight:500;color:var(--red)">Emergency SOS</div>
+              </a>
+            </div>
+          </div>
+
+          <!-- MY COMPLAINTS -->
+          <div id="section-mycomplaints" class="content-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+              <h2 style="font-size:22px;font-weight:600">My Complaints</h2>
+              <a href="complaint-submit.html"><button class="btn btn-primary btn-sm">+ New Complaint</button></a>
+            </div>
+            <!-- Filter bar -->
+            <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+              <button class="filter-chip active" onclick="filterMine('',this)" style="padding:6px 14px;border-radius:20px;border:1px solid var(--border);font-size:13px;cursor:pointer;background:var(--blue);color:white">All</button>
+              <button class="filter-chip" onclick="filterMine('submitted',this)" style="padding:6px 14px;border-radius:20px;border:1px solid var(--border);font-size:13px;cursor:pointer;background:white">Open</button>
+              <button class="filter-chip" onclick="filterMine('in_progress',this)" style="padding:6px 14px;border-radius:20px;border:1px solid var(--border);font-size:13px;cursor:pointer;background:white">In Progress</button>
+              <button class="filter-chip" onclick="filterMine('resolved',this)" style="padding:6px 14px;border-radius:20px;border:1px solid var(--border);font-size:13px;cursor:pointer;background:white">Resolved</button>
+            </div>
+            <div id="myComplaintsList"><div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading...</div></div>
+          </div>
+
+          <!-- SERVICES HISTORY -->
+          <div id="section-services-hist" class="content-section">
+            <h2 style="font-size:22px;font-weight:600;margin-bottom:20px">My Service Requests</h2>
+            <div class="tab-bar">
+              <button class="tab-btn active" onclick="loadMyDocsTab(this)">📄 Documents</button>
+              <button class="tab-btn" onclick="loadMyBillsTab(this)">💰 Bills</button>
+              <button class="tab-btn" onclick="loadMyApptsTab(this)">📅 Appointments</button>
+              <button class="tab-btn" onclick="loadMyRTIsTab(this)">📜 RTI</button>
+            </div>
+            <div id="servicesHistContent"><div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading...</div></div>
+          </div>
+
+          <!-- NOTIFICATIONS -->
+          <div id="section-notifs" class="content-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+              <h2 style="font-size:22px;font-weight:600">Notifications</h2>
+              <button class="btn btn-secondary btn-sm" onclick="markAllRead()">✓ Mark all read</button>
+            </div>
+            <div id="notifList"><div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading...</div></div>
+          </div>
+
+          <!-- POINTS & BADGES -->
+          <div id="section-points" class="content-section">
+            <h2 style="font-size:22px;font-weight:600;margin-bottom:20px">Points & Badges</h2>
+            <div class="grid-2">
+              <div>
+                <div class="card" style="margin-bottom:16px;text-align:center;padding:32px">
+                  <div style="font-size:52px;font-weight:800;font-family:'Sora',sans-serif;color:var(--blue)" id="totalPoints">0</div>
+                  <div style="font-size:15px;color:var(--muted);margin-top:4px">Total Civic Points</div>
+                  <div style="margin-top:16px;padding:12px;background:var(--amber-soft);border-radius:10px">
+                    <div style="font-size:13px;font-weight:600;color:#D97706" id="levelTitle">Civic Citizen</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:3px">Keep engaging to unlock higher levels</div>
+                  </div>
+                </div>
+                <div class="card">
+                  <h4 style="font-size:14px;font-weight:600;margin-bottom:14px">How to earn points</h4>
+                  <div style="font-size:13px;line-height:2.2;color:var(--ink2)">
+                    📍 Submit a complaint → <strong style="color:var(--blue)">+10 pts</strong><br>
+                    👍 Upvote a complaint → <strong style="color:var(--blue)">+2 pts</strong><br>
+                    💬 Comment on complaint → <strong style="color:var(--blue)">+3 pts</strong><br>
+                    ⭐ Rate a resolution → <strong style="color:var(--blue)">+5 pts</strong><br>
+                    🌱 Register for volunteer → <strong style="color:var(--blue)">+20 pts</strong><br>
+                    🗳️ Vote on a poll → <strong style="color:var(--blue)">+5 pts</strong><br>
+                    📄 Apply for document → <strong style="color:var(--blue)">+8 pts</strong>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h3 style="font-size:16px;font-weight:600;margin-bottom:14px">Your Badges</h3>
+                <div class="badge-grid" id="badgeGrid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SETTINGS -->
+          <div id="section-settings" class="content-section">
+            <h2 style="font-size:22px;font-weight:600;margin-bottom:20px">Account Settings</h2>
+            <div class="card" style="max-width:560px">
+              <h3 style="font-size:15px;font-weight:600;margin-bottom:20px">Personal Information</h3>
+              <form id="profileForm">
+                <div class="form-group">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" class="form-control" id="settName">
+                </div>
+                <div class="form-row col-2">
+                  <div class="form-group">
+                    <label class="form-label">Email (read-only)</label>
+                    <input type="email" class="form-control" id="settEmail" readonly style="background:var(--surface)">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="tel" class="form-control" id="settPhone">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ward</label>
+                  <input type="text" class="form-control" id="settWard">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Address</label>
+                  <input type="text" class="form-control" id="settAddress">
+                </div>
+                <div class="form-group">
+                  <label style="font-size:14px;font-weight:500;margin-bottom:12px;display:block">Notification Preferences</label>
+                  <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;margin-bottom:10px">
+                    <input type="checkbox" id="settSMS" style="width:16px;height:16px">
+                    SMS notifications for complaint updates
+                  </label>
+                  <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px">
+                    <input type="checkbox" id="settEmail2" style="width:16px;height:16px">
+                    Email notifications and civic alerts
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+              </form>
+            </div>
+          </div>
+
+        </div><!-- end main content -->
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    // Guard
+    if (!auth.isLoggedIn()) window.location.href = 'login.html?redirect=dashboard.html';
+
+    const user = auth.getUser();
+    let allMyComplaints = [];
+
+    // ─── INIT ─────────────────────────────────────────────
+    document.getElementById('navUserName').textContent = user.name.split(' ')[0];
+    document.getElementById('profileName').textContent = user.name;
+    document.getElementById('profileWard').textContent = user.ward || 'Mumbai';
+    document.getElementById('avatarCircle').textContent = user.name[0].toUpperCase();
+    document.getElementById('overviewSubtitle').textContent = `${user.ward || 'Mumbai'} · ${fmt.date(new Date())}`;
+
+    // Settings prefill
+    document.getElementById('settName').value    = user.name;
+    document.getElementById('settEmail').value   = user.email;
+    document.getElementById('settPhone').value   = user.phone || '';
+    document.getElementById('settWard').value    = user.ward || '';
+    document.getElementById('settAddress').value = user.address || '';
+
+    // ─── SECTION SWITCHER ─────────────────────────────────
+    function switchSection(id, btn) {
+      document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.sidebar-menu-item').forEach(b => b.classList.remove('active'));
+      document.getElementById(`section-${id}`)?.classList.add('active');
+      if (btn) btn.classList.add('active');
+      // Load section-specific data
+      if (id === 'mycomplaints') loadMyComplaints();
+      if (id === 'notifs')       loadNotifications();
+      if (id === 'points')       loadPoints();
+    }
+
+    // ─── OVERVIEW ─────────────────────────────────────────
+    async function loadOverview() {
+      try {
+        const data = await api.get('/complaints/user/mine');
+        allMyComplaints = data.data || [];
+        const total    = allMyComplaints.length;
+        const open     = allMyComplaints.filter(c => c.status === 'submitted').length;
+        const inProg   = allMyComplaints.filter(c => c.status === 'in_progress').length;
+        const resolved = allMyComplaints.filter(c => c.status === 'resolved').length;
+
+        // Fetch user points from server if needed
+        const pts = user.points || 0;
+        const lvl = pts >= 500 ? 'City Champion' : pts >= 200 ? 'Active Citizen' : pts >= 50 ? 'Engaged Resident' : 'Civic Citizen';
+        const lvlPct = Math.min(100, (pts % 200) / 200 * 100);
+        document.getElementById('profilePoints').textContent = pts;
+        document.getElementById('levelLabel').textContent = lvl;
+        document.getElementById('levelBar').style.width = lvlPct + '%';
+        document.getElementById('totalPoints').textContent = pts;
+        document.getElementById('levelTitle').textContent = lvl;
+
+        document.getElementById('overviewStats').innerHTML = `
+          <div class="stat-box"><div class="stat-box-val">${total}</div><div class="stat-box-label">Total Complaints</div></div>
+          <div class="stat-box"><div class="stat-box-val" style="color:var(--red)">${open}</div><div class="stat-box-label">Open</div></div>
+          <div class="stat-box"><div class="stat-box-val" style="color:var(--amber)">${inProg}</div><div class="stat-box-label">In Progress</div></div>
+          <div class="stat-box"><div class="stat-box-val" style="color:var(--green)">${resolved}</div><div class="stat-box-label">Resolved</div></div>`;
+
+        // Recent complaints
+        document.getElementById('recentComplaints').innerHTML = allMyComplaints.slice(0,4).map(c => `
+          <div class="complaint-row">
+            <span style="font-size:20px">${categoryIcons[c.category]||'📋'}</span>
+            <div>
+              <div style="font-size:14px;font-weight:500">${c.title}</div>
+              <div style="font-size:12px;color:var(--muted)">${c.ticketId} · ${fmt.relativeTime(c.createdAt)}</div>
+            </div>
+            <span class="status-badge status-${c.status}">${fmt.capitalize(c.status)}</span>
+            <a href="track.html?id=${c.ticketId}"><button class="btn btn-secondary btn-sm">View</button></a>
+          </div>`).join('') || '<div style="font-size:13px;color:var(--muted)">No complaints yet.</div>';
+
+        // Status chart
+        new Chart(document.getElementById('statusChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Open', 'Verified', 'In Progress', 'Resolved'],
+            datasets: [{ data: [open, allMyComplaints.filter(c=>c.status==='verified').length, inProg, resolved], backgroundColor: ['#EF4444','#6366F1','#F59E0B','#10B981'], borderWidth: 2, borderColor: '#fff' }]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+        });
+      } catch(e) { console.error(e); }
+    }
+
+    // ─── MY COMPLAINTS ────────────────────────────────────
+    async function loadMyComplaints() {
+      if (!allMyComplaints.length) {
+        try { const d = await api.get('/complaints/user/mine'); allMyComplaints = d.data || []; } catch(e) {}
+      }
+      filterMine('', document.querySelector('[onclick*="filterMine(\'\'"]'));
+    }
+
+    function filterMine(status, btn) {
+      if (btn) {
+        document.querySelectorAll('[onclick^="filterMine"]').forEach(b => { b.style.background='white'; b.style.color='var(--ink)'; });
+        btn.style.background = 'var(--blue)'; btn.style.color = 'white';
+      }
+      const filtered = status ? allMyComplaints.filter(c => c.status === status) : allMyComplaints;
+      const el = document.getElementById('myComplaintsList');
+      if (!filtered.length) {
+        el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No complaints found</div><div class="empty-text">Submit your first complaint to get started.</div><a href="complaint-submit.html"><button class="btn btn-primary" style="margin-top:16px">+ Report Issue</button></a></div>';
+        return;
+      }
+      el.innerHTML = filtered.map(c => `
+        <div class="card" style="margin-bottom:12px;padding:18px">
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:44px;height:44px;border-radius:12px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${categoryIcons[c.category]||'📋'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:11px;color:var(--muted)">${c.ticketId}</div>
+                  <div style="font-weight:600;font-size:15px">${c.title}</div>
+                </div>
+                <span class="status-badge status-${c.status}">${fmt.capitalize(c.status)}</span>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+                <span class="chip chip-gray">📍 ${c.location?.ward||'Mumbai'}</span>
+                <span class="chip chip-gray">👍 ${c.upvoteCount||0} upvotes</span>
+                <span style="font-size:12px;color:var(--muted);margin-left:auto">${fmt.relativeTime(c.createdAt)}</span>
+              </div>
+              ${c.department ? `<div style="font-size:12px;color:var(--purple);margin-top:5px">🏢 Assigned to: ${c.department}</div>` : ''}
+              ${c.resolvedAt ? `<div style="font-size:12px;color:var(--green);margin-top:5px">✅ Resolved on ${fmt.date(c.resolvedAt)}</div>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <a href="track.html?id=${c.ticketId}"><button class="btn btn-secondary btn-sm">View Details</button></a>
+            ${c.status==='resolved'&&!c.rating ? `<button class="btn btn-primary btn-sm" onclick="rateComplaint('${c._id}','${c.ticketId}')">⭐ Rate Resolution</button>` : ''}
+            ${['submitted','verified'].includes(c.status) ? `<span style="font-size:12px;color:var(--muted);align-self:center">Awaiting department action</span>` : ''}
+          </div>
+        </div>`).join('');
+    }
+
+    // ─── SERVICES HISTORY ────────────────────────────────
+    function loadMyDocsTab(btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      api.get('/documents').then(d => {
+        document.getElementById('servicesHistContent').innerHTML = d.data.length ? `<div class="card" style="padding:0;overflow:hidden"><table class="data-table"><thead><tr><th>Type</th><th>Tracking ID</th><th>Status</th><th>Applied</th></tr></thead><tbody>${d.data.map(doc => `<tr><td>${fmt.capitalize(doc.type)}</td><td style="font-family:monospace">${doc.trackingId}</td><td><span class="status-badge status-${doc.status==='approved'?'resolved':doc.status==='rejected'?'rejected':'submitted'}">${fmt.capitalize(doc.status)}</span></td><td>${fmt.date(doc.createdAt)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><div class="empty-icon">📄</div><div class="empty-title">No document applications</div></div>';
+      }).catch(() => {});
+    }
+
+    function loadMyBillsTab(btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      api.get('/bills').then(d => {
+        document.getElementById('servicesHistContent').innerHTML = d.data.length ? `<div class="card" style="padding:0;overflow:hidden"><table class="data-table"><thead><tr><th>Bill Type</th><th>Amount</th><th>Period</th><th>Status</th><th>Paid On</th></tr></thead><tbody>${d.data.map(b => `<tr><td>${fmt.capitalize(b.billType)}</td><td>${fmt.currency(b.amount)}</td><td>${b.period||'—'}</td><td><span class="chip ${b.status==='paid'?'chip-green':b.status==='overdue'?'chip-red':'chip-amber'}">${fmt.capitalize(b.status)}</span></td><td>${b.paidAt?fmt.date(b.paidAt):'—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-title">No bill payments yet</div></div>';
+      }).catch(() => {});
+    }
+
+    function loadMyApptsTab(btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      api.get('/appointments').then(d => {
+        document.getElementById('servicesHistContent').innerHTML = d.data.length ? `<div class="card" style="padding:0;overflow:hidden"><table class="data-table"><thead><tr><th>Type</th><th>Office</th><th>Date</th><th>Token</th><th>Status</th></tr></thead><tbody>${d.data.map(a => `<tr><td>${fmt.capitalize(a.type)}</td><td>${a.office}</td><td>${fmt.date(a.date)} ${a.timeSlot}</td><td>${a.tokenNumber}</td><td><span class="chip chip-blue">${fmt.capitalize(a.status)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">No appointments booked</div></div>';
+      }).catch(() => {});
+    }
+
+    function loadMyRTIsTab(btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      api.get('/rti').then(d => {
+        document.getElementById('servicesHistContent').innerHTML = d.data.length ? `<div class="card" style="padding:0;overflow:hidden"><table class="data-table"><thead><tr><th>Subject</th><th>Department</th><th>Tracking ID</th><th>Status</th><th>Deadline</th></tr></thead><tbody>${d.data.map(r => `<tr><td>${r.subject}</td><td>${r.department}</td><td style="font-family:monospace">${r.trackingId}</td><td><span class="chip chip-blue">${fmt.capitalize(r.status)}</span></td><td>${fmt.date(r.deadline)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><div class="empty-icon">📜</div><div class="empty-title">No RTI requests filed</div></div>';
+      }).catch(() => {});
+    }
+
+    // ─── NOTIFICATIONS ────────────────────────────────────
+    async function loadNotifications() {
+      try {
+        const data = await api.get('/notifications');
+        if (data.unread > 0) {
+          document.getElementById('notifDot').style.display = 'block';
+          document.getElementById('unreadBadge').style.display = 'inline';
+          document.getElementById('unreadBadge').textContent = data.unread;
+        }
+        document.getElementById('notifList').innerHTML = data.data.length ? data.data.map(n => `
+          <div class="notif-item ${n.read?'':'unread'}">
+            ${!n.read ? '<div class="notif-dot"></div>' : '<div style="width:8px"></div>'}
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:${n.read?'400':'500'}">${n.title}</div>
+              <div style="font-size:13px;color:var(--muted);margin-top:2px">${n.message}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:5px">${fmt.relativeTime(n.createdAt)}</div>
+            </div>
+          </div>`).join('') : '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">No notifications</div><div class="empty-text">You\'re all caught up!</div></div>';
+      } catch(e) {}
+    }
+
+    async function markAllRead() {
+      try { await api.put('/notifications/mark-read'); loadNotifications(); toast.success('All marked as read'); } catch(e) {}
+    }
+
+    // ─── POINTS & BADGES ──────────────────────────────────
+    function loadPoints() {
+      const pts = user.points || 0;
+      document.getElementById('totalPoints').textContent = pts;
+      const allBadges = [
+        { icon:'🌟', name:'First Report', earned: true },
+        { icon:'🔥', name:'On a Streak', earned: pts >= 50 },
+        { icon:'💎', name:'Power Citizen', earned: pts >= 200 },
+        { icon:'🏆', name:'City Champion', earned: pts >= 500 },
+        { icon:'🌱', name:'Volunteer', earned: false },
+        { icon:'🗳️', name:'Pollster', earned: false },
+        { icon:'📜', name:'RTI Filer', earned: false },
+        { icon:'⭐', name:'Reviewer', earned: false },
+      ];
+      document.getElementById('badgeGrid').innerHTML = allBadges.map(b => `
+        <div class="badge-item" style="${b.earned?'border-color:var(--blue);background:var(--blue-soft)':'opacity:0.4'}">
+          <div class="badge-icon">${b.icon}</div>
+          <div class="badge-name">${b.name}</div>
+          ${b.earned ? '<div style="font-size:10px;color:var(--blue);margin-top:2px">Earned</div>' : ''}
+        </div>`).join('');
+    }
+
+    // ─── SETTINGS ─────────────────────────────────────────
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api.put('/auth/profile', {
+          name:      document.getElementById('settName').value,
+          phone:     document.getElementById('settPhone').value,
+          ward:      document.getElementById('settWard').value,
+          address:   document.getElementById('settAddress').value,
+          smsOptIn:  document.getElementById('settSMS').checked,
+          emailOptIn:document.getElementById('settEmail2').checked,
+        });
+        toast.success('Profile updated!');
+      } catch(e) { toast.error(e.message); }
+    });
+
+    // Init
+    loadOverview();
+    loadNotifications();
+  </script>
+</body>
+</html>

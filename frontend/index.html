@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CityConnect Hub — Mumbai's Civic Platform</title>
+  <link rel="stylesheet" href="css/shared.css">
+  <style>
+    /* ─── HERO ──────────────────────────────────────────── */
+    .hero { min-height: 100vh; background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 55%, #1D4ED8 100%); color: white; display: flex; align-items: center; position: relative; overflow: hidden; }
+    .hero::before { content: ''; position: absolute; top: -200px; right: -200px; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%); }
+    .hero::after  { content: ''; position: absolute; bottom: -150px; left: -150px; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(59,130,246,0.12) 0%, transparent 70%); }
+    .hero-inner { position: relative; z-index: 1; max-width: 1280px; margin: auto; padding: 120px 32px 80px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+    .hero-tag { display: inline-flex; align-items: center; gap: 8px; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: #93C5FD; font-size: 12px; letter-spacing: 0.5px; padding: 6px 14px; border-radius: 20px; margin-bottom: 20px; }
+    .hero h1 { font-size: 52px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; margin-bottom: 20px; }
+    .hero-sub { font-size: 17px; opacity: 0.7; line-height: 1.7; margin-bottom: 36px; max-width: 480px; }
+    .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-hero-primary { padding: 14px 28px; background: var(--blue); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'Sora', sans-serif; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-hero-primary:hover { background: #1D4ED8; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(59,130,246,0.4); }
+    .btn-hero-secondary { padding: 14px 28px; background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; font-size: 15px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; text-decoration: none; }
+    .btn-hero-secondary:hover { background: rgba(255,255,255,0.14); }
+    .hero-stats { display: flex; gap: 36px; margin-top: 48px; padding-top: 36px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .hero-stat-num { font-size: 28px; font-weight: 700; font-family: 'Sora', sans-serif; }
+    .hero-stat-label { font-size: 12px; opacity: 0.55; margin-top: 2px; }
+    /* ─── FEATURE CARDS ─────────────────────────────────── */
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .feature-card { background: white; border: 1px solid var(--border); border-radius: 20px; padding: 28px; transition: all 0.25s; position: relative; overflow: hidden; }
+    .feature-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--card-gradient, linear-gradient(90deg, #3B82F6, #6366F1)); }
+    .feature-card:hover { box-shadow: 0 16px 48px rgba(0,0,0,0.1); transform: translateY(-4px); }
+    .feature-icon-wrap { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 18px; }
+    .feature-card h3 { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+    .feature-card p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+    .feature-link { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font-size: 14px; font-weight: 500; margin-top: 16px; }
+    /* ─── HOW IT WORKS ──────────────────────────────────── */
+    .steps-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+    .steps-track::before { content: ''; position: absolute; top: 28px; left: 14%; right: 14%; height: 2px; background: linear-gradient(90deg, var(--blue), #6366F1); z-index: 0; }
+    .step-item { text-align: center; position: relative; z-index: 1; }
+    .step-bubble { width: 56px; height: 56px; border-radius: 50%; background: white; border: 3px solid var(--blue); display: flex; align-items: center; justify-content: center; font-size: 22px; margin: 0 auto 16px; box-shadow: 0 4px 20px rgba(59,130,246,0.2); }
+    .step-item h4 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .step-item p { font-size: 13px; color: var(--muted); max-width: 180px; margin: 0 auto; }
+    /* ─── TESTIMONIALS ──────────────────────────────────── */
+    .testimonial-card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+    .testimonial-text { font-size: 15px; line-height: 1.7; color: var(--ink2); margin-bottom: 16px; }
+    .testimonial-author { display: flex; align-items: center; gap: 12px; }
+    .author-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), #6366F1); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; }
+    /* ─── LIVE TICKER ───────────────────────────────────── */
+    .ticker-wrap { background: var(--ink); color: rgba(255,255,255,0.8); padding: 12px 0; overflow: hidden; }
+    .ticker-inner { display: flex; gap: 48px; animation: ticker 30s linear infinite; white-space: nowrap; }
+    @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .ticker-item { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    /* ─── BANNER CTA ────────────────────────────────────── */
+    .cta-banner { background: linear-gradient(135deg, #1D4ED8, #6366F1); border-radius: 24px; padding: 60px 48px; text-align: center; color: white; }
+    .cta-banner h2 { font-size: 36px; font-weight: 700; margin-bottom: 12px; }
+    .cta-banner p { font-size: 16px; opacity: 0.75; margin-bottom: 28px; }
+    /* ─── LIVE STATS COUNTER ────────────────────────────── */
+    .hero-phone-mockup { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 24px; backdrop-filter: blur(10px); }
+    .mockup-complaint { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.08); }
+    .mockup-complaint:last-child { margin-bottom: 0; }
+    .live-indicator { display: flex; align-items: center; gap: 6px; font-size: 11px; opacity: 0.6; margin-bottom: 14px; }
+    @media (max-width: 768px) {
+      .hero-inner { grid-template-columns: 1fr; gap: 40px; }
+      .hero h1 { font-size: 34px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .steps-track { grid-template-columns: 1fr 1fr; }
+      .steps-track::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── NAVBAR ─────────────────────────────────────────── -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+<a href="index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="pages/complaints.html">Complaints</a>
+        <a href="pages/services.html">Services</a>
+        <a href="pages/budget.html">Budget</a>
+        <a href="pages/polls.html">Polls</a>
+        <a href="pages/map.html">Live Map</a>
+        <a href="pages/emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <a href="pages/dashboard.html"><button class="btn-nav">Dashboard</button></a>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="pages/login.html"><button class="btn-nav">Login</button></a>
+          <a href="pages/register.html"><button class="btn-nav primary">Register Free</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── LIVE TICKER ────────────────────────────────────── -->
+  <div class="ticker-wrap" style="position:fixed;top:64px;left:0;right:0;z-index:199">
+    <div class="ticker-inner" id="ticker">
+      <span class="ticker-item">🕳️ Pothole reported · K/W Ward · 2 min ago</span>
+      <span class="ticker-item">✅ Streetlight repaired · H/W Ward · 15 min ago</span>
+      <span class="ticker-item">🗑️ Garbage overflow resolved · R/C Ward · 32 min ago</span>
+      <span class="ticker-item">🚰 Water pipe fixed · P/N Ward · 1 hr ago</span>
+      <span class="ticker-item">🌳 Fallen tree removed · D Ward · 2 hr ago</span>
+      <span class="ticker-item">🕳️ Pothole reported · K/W Ward · 2 min ago</span>
+      <span class="ticker-item">✅ Streetlight repaired · H/W Ward · 15 min ago</span>
+      <span class="ticker-item">🗑️ Garbage overflow resolved · R/C Ward · 32 min ago</span>
+      <span class="ticker-item">🚰 Water pipe fixed · P/N Ward · 1 hr ago</span>
+      <span class="ticker-item">🌳 Fallen tree removed · D Ward · 2 hr ago</span>
+    </div>
+  </div>
+
+  <!-- ─── HERO ────────────────────────────────────────────── -->
+  <section class="hero" style="padding-top:36px">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-tag">🏙️ Mumbai's #1 Civic Platform</div>
+        <h1>Your City.<br>Your Voice.<br>Your Platform.</h1>
+        <p class="hero-sub">Report civic issues, track resolutions in real-time, pay bills, book appointments, and shape Mumbai's future — all in one place.</p>
+        <div class="hero-cta">
+          <a href="pages/complaint-submit.html" class="btn-hero-primary">📍 Report an Issue</a>
+          <a href="pages/register.html" class="btn-hero-secondary">Join Free →</a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="hero-stat-num" id="counterTotal">1,24,580</div><div class="hero-stat-label">Complaints Raised</div></div>
+          <div><div class="hero-stat-num">89%</div><div class="hero-stat-label">Resolution Rate</div></div>
+          <div><div class="hero-stat-num">2L+</div><div class="hero-stat-label">Active Citizens</div></div>
+          <div><div class="hero-stat-num">24</div><div class="hero-stat-label">Mumbai Wards</div></div>
+        </div>
+      </div>
+
+      <!-- Mockup -->
+      <div class="hero-phone-mockup">
+        <div class="live-indicator"><span style="width:7px;height:7px;border-radius:50%;background:#10B981;animation:pulse 1.5s infinite"></span> Live feed — Mumbai</div>
+        <div class="mockup-complaint">
+          <div style="display:flex;gap:10px;align-items:center">
+            <span style="font-size:20px">🕳️</span>
+            <div>
+              <div style="font-size:13px;font-weight:600">Large pothole on SV Road</div>
+              <div style="font-size:11px;opacity:0.6">K/W Ward · 2 min ago · 👍 12 upvotes</div>
+            </div>
+            <span style="margin-left:auto;background:#FEF2F2;color:#DC2626;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:600">OPEN</span>
+          </div>
+        </div>
+        <div class="mockup-complaint">
+          <div style="display:flex;gap:10px;align-items:center">
+            <span style="font-size:20px">💡</span>
+            <div>
+              <div style="font-size:13px;font-weight:600">Streetlight out near station</div>
+              <div style="font-size:11px;opacity:0.6">H/W Ward · 18 min ago · 👍 8 upvotes</div>
+            </div>
+            <span style="margin-left:auto;background:#FFFBEB;color:#D97706;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:600">IN PROGRESS</span>
+          </div>
+        </div>
+        <div class="mockup-complaint">
+          <div style="display:flex;gap:10px;align-items:center">
+            <span style="font-size:20px">🗑️</span>
+            <div>
+              <div style="font-size:13px;font-weight:600">Garbage overflow at junction</div>
+              <div style="font-size:11px;opacity:0.6">R/C Ward · 1 hr ago · 👍 31 upvotes</div>
+            </div>
+            <span style="margin-left:auto;background:#ECFDF5;color:#16A34A;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:600">RESOLVED</span>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:14px">
+          <a href="pages/complaints.html" style="font-size:12px;color:#93C5FD">View all complaints →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FEATURES ─────────────────────────────────────────── -->
+  <section style="padding:80px 0;background:var(--surface)">
+    <div class="container">
+      <div style="text-align:center;margin-bottom:52px">
+        <div class="page-header-tag" style="display:inline-flex;background:var(--blue-soft);color:var(--blue);border:1px solid #BFDBFE;margin-bottom:14px">Everything civic, one platform</div>
+        <h2 style="font-size:38px;font-weight:700;letter-spacing:-0.5px;margin-bottom:12px">All services. Zero queues.</h2>
+        <p style="font-size:16px;color:var(--muted);max-width:500px;margin:auto">From reporting a pothole to filing an RTI — your entire civic life, digitised.</p>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card" style="--card-gradient:linear-gradient(90deg,#3B82F6,#6366F1)">
+          <div class="feature-icon-wrap" style="background:#EFF6FF">📍</div>
+          <h3>Complaint Management</h3>
+          <p>Report potholes, garbage, broken lights and more. AI auto-tags your photos. Community upvotes raise priority. Real-time status via SMS & email.</p>
+          <a href="pages/complaints.html" class="feature-link">View complaints →</a>
+        </div>
+        <div class="feature-card" style="--card-gradient:linear-gradient(90deg,#10B981,#059669)">
+          <div class="feature-icon-wrap" style="background:#ECFDF5">📄</div>
+          <h3>Government Documents</h3>
+          <p>Apply for birth/death certificates, property tax receipts, building permits and NOCs online. Upload documents and e-sign digitally.</p>
+          <a href="pages/services.html" class="feature-link">Apply now →</a>
+        </div>
+        <div class="feature-card" style="--card-gradient:linear-gradient(90deg,#F59E0B,#D97706)">
+          <div class="feature-icon-wrap" style="background:#FFFBEB">💰</div>
+          <h3>Bill Payments</h3>
+          <p>Pay property tax, water and electricity bills with auto-reminders before due dates. Full payment history and download receipts.</p>
+          <a href="pages/services.html" class="feature-link">Pay bills →</a>
+        </div>
+        <div class="feature-card" style="--card-gradient:linear-gradient(90deg,#6366F1,#8B5CF6)">
+          <div class="feature-icon-wrap" style="background:#F5F3FF">💰</div>
+          <h3>Budget Transparency</h3>
+          <p>See exactly how ₹59,954 Crore in municipal funds is allocated and spent, ward by ward, in plain visual charts.</p>
+          <a href="pages/budget.html" class="feature-link">View dashboard →</a>
+        </div>
+        <div class="feature-card" style="--card-gradient:linear-gradient(90deg,#EF4444,#DC2626)">
+          <div class="feature-icon-wrap" style="background:#FEF2F2">🆘</div>
+          <h3>Emergency SOS</h3>
+          <p>One-tap emergency contacts for police, fire, and ambulance. Send your live location instantly in a crisis.</p>
+          <a href="pages/emergency.html" class="feature-link">Emergency page →</a>
+        </div>
+        <div class="feature-card" style="--card-gradient:linear-gradient(90deg,#06B6D4,#0891B2)">
+          <div class="feature-icon-wrap" style="background:#ECFEFF">🗳️</div>
+          <h3>Community Polls</h3>
+          <p>Vote on proposed city projects — new park vs parking, road naming, market redevelopment. Your vote shapes city decisions.</p>
+          <a href="pages/polls.html" class="feature-link">View polls →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── HOW IT WORKS ─────────────────────────────────────── -->
+  <section style="padding:80px 0">
+    <div class="container">
+      <div style="text-align:center;margin-bottom:52px">
+        <h2 style="font-size:36px;font-weight:700;letter-spacing:-0.5px;margin-bottom:12px">How it works</h2>
+        <p style="font-size:16px;color:var(--muted)">From complaint to resolution in 4 steps</p>
+      </div>
+      <div class="steps-track">
+        <div class="step-item"><div class="step-bubble">📸</div><h4>Upload Evidence</h4><p>Take a photo — our AI auto-detects the issue type and pre-fills your form.</p></div>
+        <div class="step-item"><div class="step-bubble">📤</div><h4>Submit & Track</h4><p>Get a ticket ID instantly. Community members can upvote to raise priority.</p></div>
+        <div class="step-item"><div class="step-bubble">🏢</div><h4>Auto-Assigned</h4><p>Complaint is automatically routed to the right department & contractor.</p></div>
+        <div class="step-item"><div class="step-bubble">✅</div><h4>Resolved</h4><p>Get SMS/email at every step. Rate the resolution and earn civic points.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── TESTIMONIALS ─────────────────────────────────────── -->
+  <section style="padding:80px 0;background:var(--surface)">
+    <div class="container">
+      <div style="text-align:center;margin-bottom:40px">
+        <h2 style="font-size:36px;font-weight:700;letter-spacing:-0.5px">What residents say</h2>
+      </div>
+      <div class="grid-3">
+        <div class="testimonial-card">
+          <div style="font-size:20px;margin-bottom:10px">⭐⭐⭐⭐⭐</div>
+          <div class="testimonial-text">"The pothole on my street that I'd been complaining about for 3 years was finally fixed within 2 weeks of using CityConnect. The SMS updates kept me informed throughout."</div>
+          <div class="testimonial-author">
+            <div class="author-avatar">P</div>
+            <div><div style="font-weight:600;font-size:14px">Priya Mehta</div><div style="font-size:12px;color:var(--muted)">Andheri West · K/W Ward</div></div>
+          </div>
+        </div>
+        <div class="testimonial-card">
+          <div style="font-size:20px;margin-bottom:10px">⭐⭐⭐⭐⭐</div>
+          <div class="testimonial-text">"Got my daughter's birth certificate in 8 days without a single office visit. The e-signature feature is brilliant. This is how government services should work."</div>
+          <div class="testimonial-author">
+            <div class="author-avatar">R</div>
+            <div><div style="font-weight:600;font-size:14px">Rahul Deshmukh</div><div style="font-size:12px;color:var(--muted)">Bandra West · H/W Ward</div></div>
+          </div>
+        </div>
+        <div class="testimonial-card">
+          <div style="font-size:20px;margin-bottom:10px">⭐⭐⭐⭐⭐</div>
+          <div class="testimonial-text">"Filed an RTI about road repair spending and got a response within 25 days. The budget transparency dashboard shows exactly where our tax money goes. Highly recommend!"</div>
+          <div class="testimonial-author">
+            <div class="author-avatar">S</div>
+            <div><div style="font-weight:600;font-size:14px">Sunita Joshi</div><div style="font-size:12px;color:var(--muted)">Dadar · R/C Ward</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CTA BANNER ────────────────────────────────────────── -->
+  <section style="padding:80px 0">
+    <div class="container">
+      <div class="cta-banner">
+        <div style="font-size:48px;margin-bottom:16px">🏙️</div>
+        <h2>Ready to improve your neighbourhood?</h2>
+        <p>Join 2 lakh+ Mumbai residents making their city smarter and more accountable.</p>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+          <a href="pages/register.html" class="btn-hero-primary">🚀 Register Free — Takes 30 seconds</a>
+          <a href="pages/complaints.html" class="btn-hero-secondary">View Public Complaints</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FOOTER ────────────────────────────────────────────── -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="footer-logo"><div class="logo-icon">🏙️</div>CityConnect Hub</div>
+          <p>Mumbai's unified civic platform — making local governance transparent, accountable, and citizen-first since 2024.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Services</h4>
+          <a href="pages/complaints.html">Report Complaint</a>
+          <a href="pages/track.html">Track Status</a>
+          <a href="pages/services.html">Documents</a>
+          <a href="pages/services.html">Bill Payment</a>
+          <a href="pages/services.html">Appointments</a>
+          <a href="pages/services.html">RTI Portal</a>
+        </div>
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <a href="pages/budget.html">Budget Dashboard</a>
+          <a href="pages/polls.html">Public Polls</a>
+          <a href="pages/map.html">Live Heatmap</a>
+          <a href="pages/polls.html">Volunteer</a>
+          <a href="pages/polls.html">Lost & Found</a>
+          <a href="pages/emergency.html">Emergency</a>
+        </div>
+        <div class="footer-col">
+          <h4>Account</h4>
+          <a href="pages/register.html">Register</a>
+          <a href="pages/login.html">Login</a>
+          <a href="pages/dashboard.html">Dashboard</a>
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms of Service</a>
+          <a href="#">Accessibility</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 CityConnect Hub · Mumbai Municipal Corporation Digital Initiative</span>
+        <div>
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+          <a href="#">Grievance Officer</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/shared.js"></script>
+  <script>
+    // Animated counter
+    function animateCounter(el, target, duration = 2000) {
+      const start = 0;
+      const step = (timestamp) => {
+        const progress = Math.min(timestamp / duration, 1);
+        const current = Math.floor(progress * target);
+        el.textContent = current.toLocaleString('en-IN');
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    const counterEl = document.getElementById('counterTotal');
+    if (counterEl) setTimeout(() => animateCounter(counterEl, 124580), 500);
+  </script>
+</body>
+</html>

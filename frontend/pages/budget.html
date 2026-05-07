@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budget Transparency — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    .budget-hero { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:32px; }
+    .budget-big-card { background:linear-gradient(135deg,#1E3A5F,#0F172A); color:white; border-radius:16px; padding:28px; }
+    .budget-big-num { font-size:42px; font-weight:700; font-family:'Sora',sans-serif; letter-spacing:-1px; }
+    .budget-sub { font-size:14px; opacity:0.65; margin-top:4px; }
+    .progress-row { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+    .progress-label { width:160px; font-size:13px; flex-shrink:0; color:var(--ink2); }
+    .progress-bar-wrap { flex:1; }
+    .progress-bar-label { font-size:12px; color:var(--muted); text-align:right; margin-top:2px; }
+    .dept-card { background:white; border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
+    .dept-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:10px; }
+    .chart-wrap { background:white; border:1px solid var(--border); border-radius:var(--radius); padding:24px; }
+    .chart-wrap h3 { font-size:15px; font-weight:600; margin-bottom:16px; }
+    .ward-table-row { display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr 80px; gap:12px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--border); font-size:14px; }
+    .ward-table-row:first-child { background:var(--surface); font-weight:600; font-size:12px; color:var(--muted); text-transform:uppercase; }
+    .spend-bar { height:6px; border-radius:3px; background:var(--surface2); }
+    .spend-fill { height:100%; border-radius:3px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html">Complaints</a>
+        <a href="services.html">Services</a>
+        <a href="budget.html" class="active">Budget</a>
+        <a href="polls.html">Polls</a>
+        <a href="map.html">Live Map</a>
+        <a href="emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <a href="dashboard.html"><button class="btn-nav">Dashboard</button></a>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="login.html"><button class="btn-nav">Login</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <div class="page-header-inner">
+        <div class="page-header-tag">💰 Budget Transparency</div>
+        <h1>Municipal Budget Dashboard</h1>
+        <p>See how ₹50,000 Crore+ in municipal funds is allocated and spent across Mumbai's wards and departments.</p>
+      </div>
+    </div>
+
+    <div class="container" style="padding:40px 32px">
+      <!-- Controls -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+        <div style="display:flex;gap:10px;align-items:center">
+          <select class="form-control" id="yearFilter" onchange="loadBudget()" style="width:120px">
+            <option value="2026">FY 2025-26</option>
+            <option value="2025">FY 2024-25</option>
+            <option value="2024">FY 2023-24</option>
+          </select>
+          <select class="form-control" id="wardFilter" onchange="loadBudget()" style="width:200px">
+            <option value="">All Wards</option>
+            <option>K/W (Andheri West)</option>
+            <option>H/W (Bandra West)</option>
+            <option>R/C (Dadar)</option>
+            <option>D (Malabar Hill)</option>
+          </select>
+        </div>
+        <div class="chip chip-green">🟢 Last updated: May 2026</div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="budget-hero">
+        <div class="budget-big-card">
+          <div style="font-size:13px;opacity:0.6;margin-bottom:6px">Total Budget FY 2025-26</div>
+          <div class="budget-big-num">₹59,954 Cr</div>
+          <div class="budget-sub">Mumbai Municipal Corporation</div>
+          <div style="margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.1)">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+              <span style="opacity:0.7">Utilisation</span><span>68.4%</span>
+            </div>
+            <div style="height:6px;background:rgba(255,255,255,0.2);border-radius:3px">
+              <div style="width:68.4%;height:100%;background:#60A5FA;border-radius:3px"></div>
+            </div>
+            <div style="font-size:12px;opacity:0.5;margin-top:6px">₹41,026 Cr spent of ₹59,954 Cr allocated</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="stat-box"><div class="stat-box-val">₹12,400 Cr</div><div class="stat-box-label">Infrastructure</div><div class="stat-box-change up">↑ 8.2% vs last year</div></div>
+          <div class="stat-box"><div class="stat-box-val">₹8,200 Cr</div><div class="stat-box-label">Health & Hospitals</div><div class="stat-box-change up">↑ 12.4%</div></div>
+          <div class="stat-box"><div class="stat-box-val">₹6,800 Cr</div><div class="stat-box-label">Education</div><div class="stat-box-change up">↑ 5.1%</div></div>
+          <div class="stat-box"><div class="stat-box-val">₹4,200 Cr</div><div class="stat-box-label">Sanitation</div><div class="stat-box-change down">↓ 2.3%</div></div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid-2" style="margin-bottom:28px">
+        <div class="chart-wrap">
+          <h3>Budget Allocation by Department</h3>
+          <canvas id="deptPieChart" height="280"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <h3>Monthly Expenditure Trend (₹ Crore)</h3>
+          <canvas id="trendChart" height="280"></canvas>
+        </div>
+      </div>
+
+      <!-- Department Breakdown -->
+      <div class="card" style="margin-bottom:28px">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:20px">Department-wise Allocation vs Expenditure</h3>
+        <div id="deptBreakdown">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Ward-wise Table -->
+      <div class="card" style="margin-bottom:28px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h3 style="font-size:16px;font-weight:600">Ward-wise Budget Utilisation</h3>
+          <button class="btn btn-secondary btn-sm">📥 Download CSV</button>
+        </div>
+        <div>
+          <div class="ward-table-row">
+            <span>Ward</span><span>Allocated</span><span>Spent</span><span>Balance</span><span>Utilisation</span>
+          </div>
+          <div id="wardTable"><!-- JS --></div>
+        </div>
+      </div>
+
+      <!-- Projects -->
+      <div>
+        <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">🚧 Ongoing Major Projects</h3>
+        <div class="grid-2" id="projectsList"><!-- JS --></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const deptData = [
+      { name:'Roads & Infrastructure', icon:'🛣️', color:'#3B82F6', allocated:12400, spent:8900 },
+      { name:'Health & Hospitals',     icon:'🏥', color:'#10B981', allocated:8200,  spent:6100 },
+      { name:'Education',              icon:'🏫', color:'#F59E0B', allocated:6800,  spent:5200 },
+      { name:'Solid Waste Mgmt',       icon:'🗑️', color:'#6366F1', allocated:4200,  spent:3800 },
+      { name:'Water Supply',           icon:'🚰', color:'#06B6D4', allocated:5100,  spent:3400 },
+      { name:'Electrical Works',       icon:'⚡', color:'#EAB308', allocated:3200,  spent:2100 },
+      { name:'Parks & Gardens',        icon:'🌳', color:'#22C55E', allocated:1800,  spent:1200 },
+      { name:'Fire Services',          icon:'🚒', color:'#EF4444', allocated:2400,  spent:1900 },
+    ];
+
+    const wardData = [
+      { ward:'K/W (Andheri West)', allocated:820, spent:634, projects:14 },
+      { ward:'K/E (Andheri East)', allocated:750, spent:521, projects:11 },
+      { ward:'H/W (Bandra West)', allocated:680, spent:498, projects:9 },
+      { ward:'H/E (Bandra East)', allocated:540, spent:412, projects:8 },
+      { ward:'D (Malabar Hill)',   allocated:430, spent:280, projects:6 },
+      { ward:'R/C (Dadar)',        allocated:610, spent:503, projects:12 },
+      { ward:'F/N (Malad)',        allocated:520, spent:367, projects:7 },
+      { ward:'P/N (Borivali)',     allocated:480, spent:329, projects:9 },
+    ];
+
+    const projects = [
+      { name:'Coastal Road Phase 2', dept:'Infrastructure', budget:'₹3,200 Cr', completion:62, status:'ongoing', ward:'H/W,D,E' },
+      { name:'Mumbai Metro Line 3',  dept:'Transport',     budget:'₹23,100 Cr', completion:94, status:'ongoing', ward:'Citywide' },
+      { name:'Mithi River Cleanup',  dept:'Environment',   budget:'₹800 Cr',   completion:38, status:'ongoing', ward:'H/E,K/E' },
+      { name:'LED Streetlight Upgrade', dept:'Electrical', budget:'₹420 Cr',   completion:81, status:'ongoing', ward:'Citywide' },
+    ];
+
+    function initCharts() {
+      // Pie chart
+      new Chart(document.getElementById('deptPieChart'), {
+        type: 'doughnut',
+        data: {
+          labels: deptData.map(d => d.name),
+          datasets: [{ data: deptData.map(d => d.allocated), backgroundColor: deptData.map(d => d.color), borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: { responsive:true, plugins:{ legend:{ position:'right', labels:{ font:{size:11}, boxWidth:12 } } } }
+      });
+
+      // Trend chart
+      const months = ['Oct','Nov','Dec','Jan','Feb','Mar','Apr'];
+      new Chart(document.getElementById('trendChart'), {
+        type: 'bar',
+        data: {
+          labels: months,
+          datasets: [
+            { label:'Allocated', data:[4200,4800,5100,4900,5300,4700,5200], backgroundColor:'#BFDBFE', borderRadius:4 },
+            { label:'Spent',     data:[3100,3800,4200,3700,4100,3500,4000], backgroundColor:'#3B82F6', borderRadius:4 },
+          ]
+        },  
+        options: { responsive:true, scales:{ y:{ beginAtZero:true, grid:{ color:'#F1F5F9' } }, x:{ grid:{ display:false } } }, plugins:{ legend:{ position:'top' } } }
+      });
+    }
+
+    function renderDepts() {
+      document.getElementById('deptBreakdown').innerHTML = deptData.map(d => {
+        const pct = Math.round((d.spent/d.allocated)*100);
+        return `<div class="progress-row">
+          <div class="progress-label">${d.icon} ${d.name}</div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%;background:${d.color}"></div>
+            </div>
+            <div class="progress-bar-label">₹${d.spent.toLocaleString()} / ₹${d.allocated.toLocaleString()} Cr · ${pct}%</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderWards() {
+      document.getElementById('wardTable').innerHTML = wardData.map(w => {
+        const pct = Math.round((w.spent/w.allocated)*100);
+        const clr = pct > 80 ? '#10B981' : pct > 50 ? '#F59E0B' : '#EF4444';
+        return `<div class="ward-table-row">
+          <span style="font-weight:500">${w.ward}</span>
+          <span>₹${w.allocated} Cr</span>
+          <span>₹${w.spent} Cr</span>
+          <span style="color:var(--muted)">₹${w.allocated-w.spent} Cr</span>
+          <div>
+            <div style="font-size:12px;font-weight:600;color:${clr}">${pct}%</div>
+            <div class="spend-bar"><div class="spend-fill" style="width:${pct}%;background:${clr}"></div></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderProjects() {
+      document.getElementById('projectsList').innerHTML = projects.map(p => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px">
+            <div>
+              <div style="font-weight:600;font-size:15px">${p.name}</div>
+              <div style="font-size:12px;color:var(--muted)">${p.dept} · ${p.ward}</div>
+            </div>
+            <span class="chip chip-blue">${p.budget}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
+            <span>Completion</span><span style="font-weight:600;color:var(--ink)">${p.completion}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${p.completion}%;background:${p.completion>80?'#10B981':'#3B82F6'}"></div>
+          </div>
+        </div>`).join('');
+    }
+
+    async function loadBudget() {
+      // In production: fetch from API with year/ward filters
+      // For now render mock data
+      renderDepts();
+      renderWards();
+      renderProjects();
+    }
+
+    loadBudget();
+    initCharts();
+  </script>
+</body>
+</html>

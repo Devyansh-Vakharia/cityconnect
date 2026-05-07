@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .emergency-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; margin-bottom:32px; }
+    .emer-card { background:white; border:2px solid var(--border); border-radius:16px; padding:24px; text-align:center; cursor:pointer; transition:all 0.2s; text-decoration:none; display:block; }
+    .emer-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-lg); }
+    .emer-icon { font-size:36px; margin-bottom:10px; }
+    .emer-num { font-size:22px; font-weight:800; font-family:'Sora',sans-serif; letter-spacing:-0.5px; }
+    .emer-name { font-size:13px; color:var(--muted); margin-top:3px; }
+    .sos-btn { width:200px; height:200px; border-radius:50%; background:linear-gradient(135deg,#EF4444,#DC2626); color:white; border:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; box-shadow:0 0 0 12px rgba(239,68,68,0.15),0 0 0 24px rgba(239,68,68,0.07); transition:all 0.2s; font-family:'Sora',sans-serif; animation:sosGlow 2s infinite; }
+    .sos-btn:hover { transform:scale(1.06); box-shadow:0 0 0 16px rgba(239,68,68,0.2),0 0 0 32px rgba(239,68,68,0.1); }
+    @keyframes sosGlow { 0%,100%{box-shadow:0 0 0 12px rgba(239,68,68,0.15),0 0 0 24px rgba(239,68,68,0.07)} 50%{box-shadow:0 0 0 18px rgba(239,68,68,0.2),0 0 0 36px rgba(239,68,68,0.08)} }
+    .sos-label { font-size:28px; font-weight:800; letter-spacing:-0.5px; }
+    .sos-sub { font-size:13px; opacity:0.8; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html">Complaints</a>
+        <a href="services.html">Services</a>
+        <a href="budget.html">Budget</a>
+        <a href="polls.html">Polls</a>
+        <a href="map.html">Live Map</a>
+        <a href="emergency.html" class="active">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="login.html"><button class="btn-nav">Login</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-header" style="background:linear-gradient(135deg,#7F1D1D,#450A0A)">
+      <div class="page-header-inner">
+        <div class="page-header-tag" style="background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.4);color:#FCA5A5">🆘 Emergency Services</div>
+        <h1>Emergency & SOS</h1>
+        <p>One-tap emergency contacts for police, fire, ambulance. Send SOS with your live location.</p>
+      </div>
+    </div>
+
+    <div class="container" style="padding:40px 32px">
+      <!-- SOS Button + Location -->
+      <div style="background:linear-gradient(135deg,#FEF2F2,#FFF5F5);border:1px solid #FECACA;border-radius:20px;padding:40px;text-align:center;margin-bottom:40px">
+        <div style="margin-bottom:20px">
+          <button class="sos-btn" onclick="triggerSOS()">
+            <div style="font-size:36px">🆘</div>
+            <div class="sos-label">SOS</div>
+            <div class="sos-sub">Tap to alert</div>
+          </button>
+        </div>
+        <h2 style="font-size:20px;font-weight:600;margin-bottom:8px;color:#991B1B">Emergency SOS</h2>
+        <p style="font-size:14px;color:#B91C1C;max-width:400px;margin:0 auto 16px">Sends your live location to emergency services and your emergency contacts immediately.</p>
+        <div id="sosLocation" style="font-size:13px;color:var(--muted)">📡 Detecting your location...</div>
+      </div>
+
+      <!-- Emergency Contacts Grid -->
+      <h2 style="font-size:20px;font-weight:600;margin-bottom:16px">📞 Emergency Contacts</h2>
+      <div class="emergency-grid" id="emergencyContacts">
+        <div style="text-align:center;color:var(--muted)">Loading...</div>
+      </div>
+
+      <!-- Nearby Hospitals -->
+      <div class="grid-2" style="margin-top:32px">
+        <div>
+          <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">🏥 Nearest Government Hospitals</h3>
+          <div class="card" style="margin-bottom:10px;padding:16px">
+            <div style="font-weight:600">KEM Hospital</div>
+            <div style="font-size:13px;color:var(--muted)">Acharya Donde Marg, Parel · 3.2 km</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <a href="tel:022-24107000"><button class="btn btn-danger btn-sm">📞 Call</button></a>
+              <button class="btn btn-secondary btn-sm" onclick="openMaps('KEM Hospital Mumbai')">🗺️ Directions</button>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:10px;padding:16px">
+            <div style="font-weight:600">Nair Hospital</div>
+            <div style="font-size:13px;color:var(--muted)">Dr A.L. Nair Road, Mumbai Central · 4.8 km</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <a href="tel:022-23027600"><button class="btn btn-danger btn-sm">📞 Call</button></a>
+              <button class="btn btn-secondary btn-sm" onclick="openMaps('Nair Hospital Mumbai')">🗺️ Directions</button>
+            </div>
+          </div>
+          <div class="card" style="padding:16px">
+            <div style="font-weight:600">Sion Hospital (LTMGH)</div>
+            <div style="font-size:13px;color:var(--muted)">Sion, Mumbai · 5.1 km</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <a href="tel:022-24076381"><button class="btn btn-danger btn-sm">📞 Call</button></a>
+              <button class="btn btn-secondary btn-sm" onclick="openMaps('Sion Hospital Mumbai')">🗺️ Directions</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 style="font-size:18px;font-weight:600;margin-bottom:16px">🚒 Fire Stations</h3>
+          <div class="card" style="margin-bottom:10px;padding:16px">
+            <div style="font-weight:600">Andheri Fire Station</div>
+            <div style="font-size:13px;color:var(--muted)">S.V. Road, Andheri West · 1.5 km</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <a href="tel:022-26358099"><button class="btn btn-danger btn-sm">📞 Call</button></a>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:10px;padding:16px">
+            <div style="font-weight:600">Bandra Fire Station</div>
+            <div style="font-size:13px;color:var(--muted)">Hill Road, Bandra West · 3.4 km</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <a href="tel:022-26440011"><button class="btn btn-danger btn-sm">📞 Call</button></a>
+            </div>
+          </div>
+
+          <h3 style="font-size:18px;font-weight:600;margin:24px 0 16px">⛈️ Flood / Disaster Alerts</h3>
+          <div class="alert alert-warning" id="floodAlert">
+            🌧️ <strong>IMD Alert:</strong> Heavy rainfall expected in Mumbai this week. Avoid waterlogged areas. Stay updated.
+          </div>
+          <div class="card" style="padding:16px">
+            <div style="font-weight:600;margin-bottom:8px">Disaster Management Contacts</div>
+            <div style="font-size:14px;line-height:2">
+              🔺 NDRF Helpline: <a href="tel:1800-180-4567" style="color:var(--blue)">1800-180-4567</a><br>
+              🌊 Flood Control Room: <a href="tel:1916" style="color:var(--blue)">1916</a><br>
+              ⛑️ Civil Defence: <a href="tel:022-22694725" style="color:var(--blue)">022-22694725</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS Confirm Modal -->
+  <div class="modal-overlay" id="sosModal">
+    <div class="modal" style="text-align:center;max-width:440px">
+      <div style="font-size:48px;margin-bottom:12px">🆘</div>
+      <h2 style="font-size:22px;margin-bottom:8px;color:#DC2626">Confirm SOS Alert</h2>
+      <p style="color:var(--muted);margin-bottom:16px">This will share your live location with emergency services and your registered emergency contacts.</p>
+      <div style="background:#FEF2F2;border-radius:10px;padding:14px;margin-bottom:20px;font-size:13px" id="sosLocationDisplay">📍 Detecting location...</div>
+      <div style="display:flex;gap:12px;justify-content:center">
+        <button class="btn btn-danger btn-lg" onclick="confirmSOS()">🆘 Send SOS Now</button>
+        <button class="btn btn-secondary" onclick="modal.close('sosModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    let userLat, userLng;
+
+    // Detect location on load
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        document.getElementById('sosLocation').innerHTML = `📍 Location ready: ${userLat.toFixed(4)}, ${userLng.toFixed(4)}`;
+      }, () => {
+        document.getElementById('sosLocation').innerHTML = '⚠️ Enable location for SOS auto-sharing';
+      });
+    }
+
+    function triggerSOS() {
+      document.getElementById('sosLocationDisplay').textContent = userLat ? `📍 ${userLat.toFixed(5)}, ${userLng.toFixed(5)}` : '⚠️ Location unavailable — please call emergency directly';
+      modal.open('sosModal');
+    }
+
+    async function confirmSOS() {
+      try {
+        const user = auth.getUser();
+        await api.post('/emergency/sos', { lat: userLat, lng: userLng, type: 'general', userId: user?.id });
+        modal.close('sosModal');
+        toast.success('🆘 SOS sent! Emergency services alerted.');
+        // In production: initiate calls, SMS to family
+      } catch(e) {
+        toast.error('Failed to send SOS. Please call 100/108 directly.');
+      }
+    }
+
+    async function loadEmergencyContacts() {
+      const contacts = [
+        { name:'Police', number:'100',           icon:'🚔', color:'#EFF6FF', textColor:'#2563EB' },
+        { name:'Fire Brigade', number:'101',     icon:'🚒', color:'#FEF2F2', textColor:'#DC2626' },
+        { name:'Ambulance', number:'108',        icon:'🚑', color:'#ECFDF5', textColor:'#16A34A' },
+        { name:'Disaster Mgmt', number:'1800-22-0044', icon:'⚠️', color:'#FFFBEB', textColor:'#D97706' },
+        { name:'Women Helpline', number:'1091',  icon:'👩', color:'#F5F3FF', textColor:'#7C3AED' },
+        { name:'Child Helpline', number:'1098',  icon:'👦', color:'#EFF6FF', textColor:'#0369A1' },
+        { name:'MCGM Control', number:'1916',    icon:'🏙️', color:'#EFF6FF', textColor:'#1D4ED8' },
+        { name:'Electricity Emergency', number:'1912', icon:'⚡', color:'#FFFBEB', textColor:'#CA8A04' },
+      ];
+
+      document.getElementById('emergencyContacts').innerHTML = contacts.map(c => `
+        <a href="tel:${c.number}" class="emer-card" style="border-color:${c.textColor}22">
+          <div class="emer-icon">${c.icon}</div>
+          <div class="emer-num" style="color:${c.textColor}">${c.number}</div>
+          <div class="emer-name">${c.name}</div>
+          <button class="btn btn-sm" style="margin-top:10px;width:100%;background:${c.textColor};color:white;border:none">📞 Call Now</button>
+        </a>`).join('');
+    }
+
+    function openMaps(query) {
+      window.open(`https://maps.google.com/?q=${encodeURIComponent(query)}`);
+    }
+
+    loadEmergencyContacts();
+  </script>
+</body>
+</html>

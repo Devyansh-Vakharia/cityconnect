@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polls & Community — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .poll-card { background:white; border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:16px; }
+    .poll-option { margin-bottom:10px; cursor:pointer; }
+    .poll-option-bar { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--border); border-radius:8px; transition:all 0.2s; }
+    .poll-option-bar:hover { border-color:var(--blue); background:var(--blue-soft); }
+    .poll-option-bar.voted { border-color:var(--blue); background:var(--blue-soft); }
+    .poll-fill-track { flex:1; height:6px; background:var(--surface2); border-radius:3px; }
+    .poll-fill { height:100%; background:var(--blue); border-radius:3px; transition:width 0.5s; }
+    .days-left { display:inline-flex; align-items:center; gap:5px; background:var(--amber-soft); color:#D97706; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:500; }
+    .volunteer-card { background:white; border:1px solid var(--border); border-radius:16px; overflow:hidden; transition:all 0.2s; }
+    .volunteer-card:hover { box-shadow:var(--shadow); transform:translateY(-2px); }
+    .vol-header { padding:20px; border-bottom:1px solid var(--border); }
+    .vol-body { padding:20px; }
+    .vol-type-chip { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+    .lost-card { background:white; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .lost-img { width:100%; height:160px; object-fit:cover; background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:40px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="../index.html" class="logo"><div class="logo-icon">🏙️</div>CityConnect Hub</a>
+      <div class="nav-links">
+        <a href="complaints.html">Complaints</a>
+        <a href="services.html">Services</a>
+        <a href="budget.html">Budget</a>
+        <a href="polls.html" class="active">Polls</a>
+        <a href="map.html">Live Map</a>
+        <a href="emergency.html">Emergency</a>
+      </div>
+      <div class="nav-right">
+        <div id="navUserMenu" style="display:none;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">Hi, <strong id="navUserName"></strong></span>
+          <a href="dashboard.html"><button class="btn-nav">Dashboard</button></a>
+          <button class="btn-nav" onclick="auth.logout()">Logout</button>
+        </div>
+        <div id="navLoginBtn">
+          <a href="login.html"><button class="btn-nav">Login</button></a>
+          <a href="register.html"><button class="btn-nav primary">Register</button></a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper">
+    <div class="page-header">
+      <div class="page-header-inner">
+        <div class="page-header-tag">🗳️ Citizen Engagement</div>
+        <h1>Community Hub</h1>
+        <p>Vote on city projects, volunteer for drives, and help find lost persons & belongings.</p>
+      </div>
+    </div>
+
+    <div class="container" style="padding:40px 32px">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="t-polls"    onclick="switchTab('t-polls',this)">🗳️ Public Polls</button>
+        <button class="tab-btn"        data-tab="t-volunteer" onclick="switchTab('t-volunteer',this)">🌱 Volunteer</button>
+        <button class="tab-btn"        data-tab="t-lostfound" onclick="switchTab('t-lostfound',this)">🔍 Lost & Found</button>
+        <button class="tab-btn"        data-tab="t-aqi"       onclick="switchTab('t-aqi',this)">🌫️ Air Quality</button>
+        <button class="tab-btn"        data-tab="t-transit"   onclick="switchTab('t-transit',this)">🚇 Transit</button>
+      </div>
+
+      <!-- ─── POLLS ─────────────────────────────────────── -->
+      <div id="t-polls" class="tab-panel active">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+          <div>
+            <h2 style="font-size:20px;font-weight:600;margin-bottom:4px">Public Polls & Surveys</h2>
+            <p style="font-size:14px;color:var(--muted)">Vote on proposed city projects and help shape Mumbai's future.</p>
+          </div>
+        </div>
+        <div id="pollsList">
+          <div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading polls...</div>
+        </div>
+      </div>
+
+      <!-- ─── VOLUNTEER ──────────────────────────────────── -->
+      <div id="t-volunteer" class="tab-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+          <div>
+            <h2 style="font-size:20px;font-weight:600;margin-bottom:4px">Volunteer Events</h2>
+            <p style="font-size:14px;color:var(--muted)">Join cleanup drives, tree planting and disaster relief organized by the municipality.</p>
+          </div>
+        </div>
+        <div class="grid-3" id="volunteerList">
+          <div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading events...</div>
+        </div>
+      </div>
+
+      <!-- ─── LOST & FOUND ───────────────────────────────── -->
+      <div id="t-lostfound" class="tab-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+          <div>
+            <h2 style="font-size:20px;font-weight:600;margin-bottom:4px">Lost & Found</h2>
+            <p style="font-size:14px;color:var(--muted)">Civic bulletin board for missing persons, pets and belongings.</p>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="filter-chip active" onclick="filterLF('',this)" style="padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--blue);color:white;cursor:pointer;font-size:13px">All</button>
+            <button class="filter-chip" onclick="filterLF('lost',this)" style="padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:white;cursor:pointer;font-size:13px">🔴 Lost</button>
+            <button class="filter-chip" onclick="filterLF('found',this)" style="padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:white;cursor:pointer;font-size:13px">🟢 Found</button>
+            <button class="btn btn-primary btn-sm" onclick="openLFModal()">+ Post</button>
+          </div>
+        </div>
+        <div class="grid-3" id="lfList">
+          <div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading...</div>
+        </div>
+      </div>
+
+      <!-- ─── AIR QUALITY ────────────────────────────────── -->
+      <div id="t-aqi" class="tab-panel">
+        <h2 style="font-size:20px;font-weight:600;margin-bottom:20px">🌫️ Air Quality & Weather</h2>
+        <div class="grid-2">
+          <div class="card" id="aqiCard" style="text-align:center;padding:40px">
+            <div style="font-size:48px;margin-bottom:12px">🌫️</div>
+            <div style="font-size:18px;font-weight:600;color:var(--muted)">Loading AQI...</div>
+          </div>
+          <div class="card" id="weatherCard" style="text-align:center;padding:40px">
+            <div style="font-size:48px;margin-bottom:12px">🌤️</div>
+            <div style="font-size:18px;font-weight:600;color:var(--muted)">Loading weather...</div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:20px" id="aqiDetails" style="display:none">
+          <h3 style="font-size:16px;font-weight:600;margin-bottom:16px">Pollutant Breakdown</h3>
+          <div class="grid-4" id="pollutants"></div>
+        </div>
+        <div class="alert alert-warning" id="aqiAlert" style="margin-top:16px;display:none"></div>
+      </div>
+
+      <!-- ─── TRANSIT ────────────────────────────────────── -->
+      <div id="t-transit" class="tab-panel">
+        <h2 style="font-size:20px;font-weight:600;margin-bottom:20px">🚇 Public Transit Updates</h2>
+        <div id="transitList">
+          <div style="text-align:center;padding:40px;color:var(--muted)">⏳ Loading...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lost & Found Post Modal -->
+  <div class="modal-overlay" id="lfModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Post to Lost & Found</h3>
+        <button class="modal-close" onclick="modal.close('lfModal')">✕</button>
+      </div>
+      <div>
+        <div class="form-row col-2">
+          <div class="form-group">
+            <label class="form-label">Type *</label>
+            <select class="form-control" id="lfType">
+              <option value="lost">Lost 🔴</option>
+              <option value="found">Found 🟢</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select class="form-control" id="lfCategory">
+              <option value="person">Person</option>
+              <option value="pet">Pet</option>
+              <option value="belongings">Belongings</option>
+              <option value="vehicle">Vehicle</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Title *</label>
+          <input type="text" class="form-control" id="lfTitle" placeholder="e.g. Lost golden retriever near Juhu Beach">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" id="lfDesc" placeholder="Detailed description — appearance, last seen location, any identifiable features..." style="min-height:80px"></textarea>
+        </div>
+        <div class="form-row col-2">
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <input type="text" class="form-control" id="lfLocation" placeholder="Last known location">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-control" id="lfDate">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contact Number</label>
+          <input type="tel" class="form-control" id="lfContact" placeholder="Your phone number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Photos</label>
+          <input type="file" class="form-control" id="lfImages" multiple accept="image/*">
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="postLF()">📤 Post Listing</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 't-polls') loadPolls();
+      if (id === 't-volunteer') loadVolunteers();
+      if (id === 't-lostfound') loadLF('');
+      if (id === 't-aqi') loadAQI();
+      if (id === 't-transit') loadTransit();
+    }
+
+    // ─── POLLS ────────────────────────────────────────────
+    const mockPolls = [
+      { _id:'p1', title:'New Park vs Multi-level Parking — Goregaon', description:'MCGM is planning to develop the vacant plot near Aarey Colony. What should it be?', options:[{text:'Public Park with playground',voteCount:342},{text:'Multi-level parking facility',voteCount:178},{text:'Combination (split usage)',voteCount:89}], totalVotes:609, ward:'P/N (Goregaon)', endsAt:new Date(Date.now()+7*86400000), category:'Urban Planning', status:'active' },
+      { _id:'p2', title:'Road naming: New highway connecting Andheri to Thane', description:'Citizens can vote on the proposed name for the new elevated corridor.', options:[{text:'Babasaheb Ambedkar Marg',voteCount:521},{text:'Chhatrapati Shivaji Expressway',voteCount:398},{text:'Balasaheb Thackeray Corridor',voteCount:263}], totalVotes:1182, ward:'Citywide', endsAt:new Date(Date.now()+14*86400000), category:'Road Naming', status:'active' },
+      { _id:'p3', title:'Dadar Flower Market Redevelopment', description:'Should MCGM relocate and modernize the iconic Dadar flower market?', options:[{text:'Keep at current location, renovate',voteCount:201},{text:'Relocate to new modern facility',voteCount:156},{text:'Keep as-is, no changes',voteCount:78}], totalVotes:435, ward:'R/C (Dadar)', endsAt:new Date(Date.now()+3*86400000), category:'Urban Development', status:'active' },
+    ];
+
+    async function loadPolls() {
+      const el = document.getElementById('pollsList');
+      let polls = mockPolls;
+      try { const d = await api.get('/polls'); if (d.data?.length) polls = d.data; } catch(e) {}
+      renderPolls(polls);
+    }
+
+    function renderPolls(polls) {
+      document.getElementById('pollsList').innerHTML = polls.map(p => {
+        const daysLeft = Math.ceil((new Date(p.endsAt) - Date.now()) / 86400000);
+        return `<div class="poll-card">
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:6px;flex-wrap:wrap;gap:8px">
+            <div>
+              <span class="chip chip-blue" style="margin-bottom:8px">${p.category || 'City Planning'}</span>
+              ${p.ward ? `<span class="chip chip-gray" style="margin-left:4px">📍 ${p.ward}</span>` : ''}
+              <h3 style="font-size:17px;font-weight:600;margin-top:6px">${p.title}</h3>
+            </div>
+            <span class="days-left">⏰ ${daysLeft > 0 ? daysLeft + ' days left' : 'Ended'}</span>
+          </div>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:18px;line-height:1.6">${p.description}</p>
+          <div>
+            ${p.options.map((opt, i) => {
+              const pct = p.totalVotes > 0 ? Math.round((opt.voteCount/p.totalVotes)*100) : 0;
+              return `<div class="poll-option" onclick="vote('${p._id}',${i})">
+                <div class="poll-option-bar">
+                  <span style="font-size:14px;flex:1">${opt.text}</span>
+                  <div class="poll-fill-track"><div class="poll-fill" style="width:${pct}%"></div></div>
+                  <span style="font-size:13px;font-weight:600;width:36px;text-align:right">${pct}%</span>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">🗳️ ${p.totalVotes.toLocaleString()} votes cast</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function vote(pollId, optionIndex) {
+      if (!auth.isLoggedIn()) { toast.error('Please login to vote'); return; }
+      try {
+        await api.post(`/polls/${pollId}/vote`, { optionIndex });
+        toast.success('Vote recorded!');
+        loadPolls();
+      } catch(e) { toast.error(e.message); }
+    }
+
+    // ─── VOLUNTEERS ───────────────────────────────────────
+    const mockEvents = [
+      { _id:'v1', title:'Juhu Beach Cleanup Drive', type:'cleanup', date:new Date(Date.now()+5*86400000), location:'Juhu Beach, JVLR Gate', organizer:'MCGM + NSS', maxSlots:100, regCount:67, description:'Join 500+ volunteers for a massive beach cleanup. Gloves and bags provided. Breakfast included.' },
+      { _id:'v2', title:'Aarey Tree Planting', type:'tree_planting', date:new Date(Date.now()+12*86400000), location:'Aarey Colony, Gate No. 2', organizer:'MCGM Parks Dept.', maxSlots:80, regCount:43, description:'Plant native species to restore Aarey forest cover. Saplings and instructions provided.' },
+      { _id:'v3', title:'Monsoon Preparedness Drive', type:'awareness', date:new Date(Date.now()+20*86400000), location:'Ward K/W community center', organizer:'Disaster Management Cell', maxSlots:60, regCount:28, description:'Community training on flood preparedness, emergency contacts, and evacuation routes.' },
+    ];
+
+    async function loadVolunteers() {
+      let events = mockEvents;
+      try { const d = await api.get('/volunteers'); if (d.data?.length) events = d.data; } catch(e) {}
+      const typeColors = { cleanup:'#EFF6FF', tree_planting:'#ECFDF5', disaster_relief:'#FEF2F2', awareness:'#FFFBEB', other:'#F5F3FF' };
+      const typeLabels = { cleanup:'🧹 Cleanup', tree_planting:'🌱 Tree Planting', disaster_relief:'🆘 Disaster Relief', awareness:'📢 Awareness', other:'✨ Other' };
+      document.getElementById('volunteerList').innerHTML = events.map(e => `
+        <div class="volunteer-card">
+          <div class="vol-header" style="background:${typeColors[e.type]||'var(--surface)'}">
+            <span class="vol-type-chip chip">${typeLabels[e.type]||e.type}</span>
+            <h3 style="font-size:16px;font-weight:600;margin-top:10px">${e.title}</h3>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">📅 ${fmt.date(e.date)} · 📍 ${e.location}</div>
+          </div>
+          <div class="vol-body">
+            <p style="font-size:13px;color:var(--ink2);line-height:1.6;margin-bottom:14px">${e.description}</p>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
+              <span>👥 ${e.regCount}/${e.maxSlots} registered</span>
+              <span>${e.maxSlots - e.regCount} spots left</span>
+            </div>
+            <div class="progress-bar" style="margin-bottom:14px"><div class="progress-fill" style="width:${Math.round(e.regCount/e.maxSlots*100)}%"></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;color:var(--muted)">by ${e.organizer}</span>
+              <button class="btn btn-primary btn-sm" onclick="registerVolunteer('${e._id}',this)" ${e.regCount>=e.maxSlots?'disabled':''}>
+                ${e.regCount>=e.maxSlots?'Full':'Register ⭐+20pts'}
+              </button>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    async function registerVolunteer(id, btn) {
+      if (!auth.requireAuth()) return;
+      try { await api.post(`/volunteers/${id}/register`); btn.textContent = '✅ Registered!'; btn.disabled = true; toast.success('Registered! You earned 20 civic points.'); } catch(e) { toast.error(e.message); }
+    }
+
+    // ─── LOST & FOUND ─────────────────────────────────────
+    const mockLF = [
+      { _id:'lf1', type:'lost', category:'pet', title:'Lost: Golden Retriever — Bruno', description:'Male, 3 years old. Golden coat, blue collar with name tag. Last seen near Juhu Beach on 2 May.', location:'Juhu Beach', date:new Date(Date.now()-2*86400000), contact:'9876543210', status:'active' },
+      { _id:'lf2', type:'found', category:'belongings', title:'Found: Black laptop bag', description:'Found at Andheri Station platform 1. Contains laptop and some documents. Visit RPF office to claim.', location:'Andheri Station', date:new Date(Date.now()-1*86400000), contact:'RPF Office: 8765432109', status:'active' },
+      { _id:'lf3', type:'lost', category:'person', title:'Missing: Elderly man, 72 yrs', description:'Suresh Yadav, wearing white kurta, last seen at Dadar TT Circle. Has memory issues. Please contact family.', location:'Dadar TT Circle', date:new Date(Date.now()-3*86400000), contact:'9123456789', status:'active' },
+    ];
+
+    let currentLFFilter = '';
+    function filterLF(type, btn) {
+      currentLFFilter = type;
+      document.querySelectorAll('[onclick^="filterLF"]').forEach(b => { b.style.background = 'white'; b.style.color = 'var(--ink)'; });
+      btn.style.background = 'var(--blue)'; btn.style.color = 'white';
+      loadLF(type);
+    }
+
+    async function loadLF(filter) {
+      let items = mockLF;
+      try { const d = await api.get(`/lostfound${filter?'?type='+filter:''}`); if (d.data?.length) items = d.data; } catch(e) {}
+      if (filter) items = items.filter(i => i.type === filter);
+      const catIcons = { person:'👤', pet:'🐾', belongings:'💼', vehicle:'🚗', other:'📦' };
+      document.getElementById('lfList').innerHTML = items.map(item => `
+        <div class="lost-card">
+          <div class="lost-img" style="background:${item.type==='lost'?'#FEF2F2':'#ECFDF5'};font-size:48px;display:flex;align-items:center;justify-content:center">
+            ${catIcons[item.category]||'📦'}
+          </div>
+          <div style="padding:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span class="chip ${item.type==='lost'?'chip-red':'chip-green'}">${item.type==='lost'?'🔴 Lost':'🟢 Found'}</span>
+              <span style="font-size:11px;color:var(--muted)">${fmt.relativeTime(item.date)}</span>
+            </div>
+            <div style="font-weight:600;font-size:14px;margin-bottom:6px">${item.title}</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px">${item.description?.slice(0,100)}...</div>
+            <div style="font-size:12px;color:var(--muted)">📍 ${item.location}</div>
+            <div style="font-size:12px;margin-top:8px">📞 <a href="tel:${item.contact}" style="color:var(--blue)">${item.contact}</a></div>
+          </div>
+        </div>`).join('');
+    }
+
+    function openLFModal() { if (!auth.requireAuth()) return; modal.open('lfModal'); }
+    async function postLF() {
+      const title = document.getElementById('lfTitle').value.trim();
+      if (!title) { toast.error('Please enter a title'); return; }
+      try {
+        const fd = new FormData();
+        fd.append('type', document.getElementById('lfType').value);
+        fd.append('category', document.getElementById('lfCategory').value);
+        fd.append('title', title);
+        fd.append('description', document.getElementById('lfDesc').value);
+        fd.append('location', document.getElementById('lfLocation').value);
+        fd.append('date', document.getElementById('lfDate').value);
+        fd.append('contact', document.getElementById('lfContact').value);
+        Array.from(document.getElementById('lfImages').files).forEach(f => fd.append('images', f));
+
+        const res = await fetch(`${API_BASE}/lostfound`, { method:'POST', headers:{ 'Authorization':`Bearer ${api.getToken()}` }, body: fd });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+        modal.close('lfModal');
+        toast.success('Posted successfully!');
+        loadLF(currentLFFilter);
+      } catch(e) { toast.error(e.message); }
+    }
+
+    // ─── AQI ──────────────────────────────────────────────
+    async function loadAQI() {
+      try {
+        const data = await api.get('/environment/aqi');
+        const aqiLevel = data.aqi?.list?.[0]?.main?.aqi || 3;
+        const comp = data.aqi?.list?.[0]?.components || {};
+        const wx = data.weather || {};
+        const aqiLabels = ['', 'Good', 'Fair', 'Moderate', 'Poor', 'Very Poor'];
+        const aqiColors = ['', '#10B981', '#84CC16', '#F59E0B', '#F97316', '#EF4444'];
+        const aqiEmojis = ['', '😊', '🙂', '😐', '😷', '🤢'];
+
+        document.getElementById('aqiCard').innerHTML = `
+          <div style="font-size:64px;margin-bottom:8px">${aqiEmojis[aqiLevel]}</div>
+          <div style="font-size:48px;font-weight:800;font-family:'Sora',sans-serif;color:${aqiColors[aqiLevel]}">${aqiLevel}</div>
+          <div style="font-size:18px;font-weight:600;color:${aqiColors[aqiLevel]};margin-bottom:4px">AQI: ${aqiLabels[aqiLevel]}</div>
+          <div style="font-size:13px;color:var(--muted)">Air Quality Index · Mumbai</div>`;
+
+        document.getElementById('weatherCard').innerHTML = `
+          <div style="font-size:48px;margin-bottom:8px">${wx.weather?.[0]?.main === 'Rain' ? '🌧️' : wx.weather?.[0]?.main === 'Clouds' ? '☁️' : '☀️'}</div>
+          <div style="font-size:42px;font-weight:800;font-family:'Sora',sans-serif;color:var(--blue)">${Math.round(wx.main?.temp || 31)}°C</div>
+          <div style="font-size:15px;color:var(--ink2);margin-bottom:4px">${wx.weather?.[0]?.description || 'Partly Cloudy'}</div>
+          <div style="font-size:13px;color:var(--muted)">💧 Humidity: ${wx.main?.humidity || 72}% · 💨 Wind: ${wx.wind?.speed || 4.2} m/s</div>`;
+
+        if (comp.pm2_5) {
+          document.getElementById('pollutants').innerHTML = `
+            ${[['PM2.5', comp.pm2_5, 25], ['PM10', comp.pm10, 50], ['NO₂', comp.no2, 40], ['O₃', comp.o3, 60]].map(([name, val, limit]) => `
+              <div class="stat-box">
+                <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${name}</div>
+                <div class="stat-box-val" style="font-size:20px;color:${val > limit ? 'var(--red)' : 'var(--green)'}">${Math.round(val||0)}</div>
+                <div style="font-size:11px;color:var(--muted)">μg/m³ · limit ${limit}</div>
+              </div>`).join('')}`;
+        }
+
+        if (aqiLevel >= 4) {
+          document.getElementById('aqiAlert').style.display = 'flex';
+          document.getElementById('aqiAlert').innerHTML = '⚠️ <strong>Health Advisory:</strong> Air quality is poor. Sensitive groups (elderly, children, asthma patients) should avoid outdoor activity.';
+        }
+      } catch(e) { console.error(e); }
+    }
+
+    // ─── TRANSIT ──────────────────────────────────────────
+    async function loadTransit() {
+      try {
+        const data = await api.get('/transit/updates');
+        const statusColors = { normal:'var(--green)', delay:'var(--amber)', disruption:'var(--red)' };
+        const statusLabels = { normal:'🟢 On Time', delay:'🟡 Delayed', disruption:'🔴 Disrupted' };
+        document.getElementById('transitList').innerHTML = `
+          <div style="margin-bottom:8px">
+            <div class="alert alert-info" style="margin-bottom:16px">🔄 Transit updates refresh every 5 minutes. Last updated: ${fmt.time(new Date())}</div>
+            ${data.data.map(t => `
+              <div class="card" style="margin-bottom:10px;padding:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                  <div>
+                    <div style="font-weight:600;font-size:15px">🚇 ${t.route}</div>
+                    <div style="font-size:13px;color:var(--muted);margin-top:3px">${t.message}</div>
+                  </div>
+                  <div>
+                    <span class="chip" style="background:${statusColors[t.status]}20;color:${statusColors[t.status]}">${statusLabels[t.status]}</span>
+                    ${t.delay > 0 ? `<div style="font-size:12px;color:var(--amber);margin-top:4px;text-align:right">+${t.delay} min delay</div>` : ''}
+                  </div>
+                </div>
+              </div>`).join('')}
+          </div>`;
+      } catch(e) {}
+    }
+
+    // Init
+    loadPolls();
+  </script>
+</body>
+</html>

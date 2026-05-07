@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — CityConnect Hub</title>
+<link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .auth-wrapper { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+    .auth-left { background: linear-gradient(135deg, #064E3B 0%, #065F46 60%, #059669 100%); color: white; padding: 60px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
+    .auth-left::before { content: ''; position: absolute; top: -100px; right: -100px; width: 350px; height: 350px; border-radius: 50%; background: rgba(255,255,255,0.06); }
+    .auth-brand-logo { display: flex; align-items: center; gap: 10px; font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 48px; }
+    .auth-brand-logo .logo-icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .auth-headline { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2; margin-bottom: 16px; }
+    .auth-sub { font-size: 15px; opacity: 0.65; line-height: 1.7; }
+    .benefit-item { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; opacity: 0.85; }
+    .benefit-icon { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .auth-right { display: flex; align-items: center; justify-content: center; padding: 40px; background: white; overflow-y: auto; }
+    .auth-form-wrap { width: 100%; max-width: 440px; }
+    .auth-form-wrap h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    .auth-form-wrap p { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+    .password-wrap { position: relative; }
+    .password-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 16px; color: var(--muted); }
+    .strength-bar { height: 4px; border-radius: 2px; margin-top: 6px; background: var(--surface2); overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; }
+    .auth-switch { text-align: center; margin-top: 20px; font-size: 14px; color: var(--muted); }
+    .auth-switch a { color: var(--blue); font-weight: 500; }
+    @media (max-width: 768px) { .auth-wrapper { grid-template-columns: 1fr; } .auth-left { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="auth-wrapper">
+    <!-- Left Panel -->
+    <div class="auth-left">
+      <div>
+        <div class="auth-brand-logo">
+          <div class="logo-icon">🏙️</div>
+          CityConnect Hub
+        </div>
+        <div class="auth-headline">Join 2 lakh+ Mumbai residents</div>
+        <p class="auth-sub" style="margin-bottom:36px">Creating a smarter, more accountable city together. Your account is free and takes 30 seconds.</p>
+        <div class="benefit-item"><div class="benefit-icon">⭐</div>Earn civic points for every complaint & action</div>
+        <div class="benefit-item"><div class="benefit-icon">📱</div>Get SMS & email updates on your complaints</div>
+        <div class="benefit-item"><div class="benefit-icon">📄</div>Apply for government documents online</div>
+        <div class="benefit-item"><div class="benefit-icon">🗳️</div>Vote on city projects that affect your area</div>
+        <div class="benefit-item"><div class="benefit-icon">🆘</div>One-tap SOS with auto-location sharing</div>
+        <div class="benefit-item"><div class="benefit-icon">🔒</div>Secure, private & compliant with IT Act 2000</div>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="auth-right">
+      <div class="auth-form-wrap">
+        <h2>Create your account</h2>
+        <p>Free forever. No spam. Cancel anytime.</p>
+
+        <div id="errorAlert" class="alert alert-danger" style="display:none"></div>
+        <div id="successAlert" class="alert alert-success" style="display:none"></div>
+
+        <form id="registerForm">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" class="form-control" id="name" placeholder="Ramesh Kumar" required autocomplete="name">
+          </div>
+
+          <div class="form-row col-2">
+            <div class="form-group">
+              <label class="form-label">Email Address *</label>
+              <input type="email" class="form-control" id="email" placeholder="you@example.com" required autocomplete="email">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number *</label>
+              <input type="tel" class="form-control" id="phone" placeholder="9876543210" required maxlength="10" pattern="[6-9][0-9]{9}">
+            </div>
+          </div>
+
+          <div class="form-row col-2">
+            <div class="form-group">
+              <label class="form-label">Ward / Area *</label>
+              <select class="form-control" id="ward" required>
+                <option value="">Select your ward</option>
+                <option>A (Colaba)</option>
+                <option>B (Mazgaon)</option>
+                <option>C (Girgaon)</option>
+                <option>D (Malabar Hill)</option>
+                <option>E (Byculla)</option>
+                <option>F/S (Kurla)</option>
+                <option>F/N (Malad)</option>
+                <option>G/N (Dharavi)</option>
+                <option>G/S (Sion)</option>
+                <option>H/E (Bandra East)</option>
+                <option>H/W (Bandra West)</option>
+                <option>K/E (Andheri East)</option>
+                <option>K/W (Andheri West)</option>
+                <option>L (Kurla)</option>
+                <option>M/E (Chembur)</option>
+                <option>M/W (Govandi)</option>
+                <option>N (Ghatkopar)</option>
+                <option>P/N (Borivali)</option>
+                <option>P/S (Kandivali)</option>
+                <option>R/C (Dadar)</option>
+                <option>R/N (Borivali)</option>
+                <option>R/S (Sion)</option>
+                <option>S (Bhandup)</option>
+                <option>T (Mulund)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Pincode</label>
+              <input type="text" class="form-control" id="pincode" placeholder="400001" maxlength="6" pattern="[0-9]{6}">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Full Address</label>
+            <input type="text" class="form-control" id="address" placeholder="Flat 4B, Sai Society, SV Road, Andheri West">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="password" placeholder="Minimum 6 characters" required minlength="6" oninput="checkStrength(this.value)" autocomplete="new-password">
+              <button type="button" class="password-toggle" onclick="togglePwd('password')">👁️</button>
+            </div>
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill" style="width:0%"></div></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px" id="strengthLabel"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Confirm Password *</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="confirmPwd" placeholder="Re-enter password" required autocomplete="new-password">
+              <button type="button" class="password-toggle" onclick="togglePwd('confirmPwd')">👁️</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+            <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px">
+              <input type="checkbox" id="smsOptIn" checked style="margin-top:2px;flex-shrink:0">
+              <span>Receive SMS notifications for complaint status updates</span>
+            </label>
+            <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px">
+              <input type="checkbox" id="emailOptIn" checked style="margin-top:2px;flex-shrink:0">
+              <span>Receive email updates and civic alerts</span>
+            </label>
+            <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px">
+              <input type="checkbox" id="terms" required style="margin-top:2px;flex-shrink:0">
+              <span>I agree to the <a href="#" style="color:var(--blue)">Terms of Service</a> and <a href="#" style="color:var(--blue)">Privacy Policy</a> *</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%;background:#059669;border-color:#059669" id="regBtn">
+            Create Account →
+          </button>
+        </form>
+
+        <div class="auth-switch">
+          Already have an account? <a href="login.html">Sign in →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/shared.js"></script>
+  <script>
+if (auth.isLoggedIn()) window.location.href = 'pages/dashboard.html';
+
+    function togglePwd(id) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function checkStrength(val) {
+      const fill = document.getElementById('strengthFill');
+      const label = document.getElementById('strengthLabel');
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const levels = [
+        { w: '20%', bg: '#EF4444', text: 'Very weak' },
+        { w: '40%', bg: '#F97316', text: 'Weak' },
+        { w: '60%', bg: '#F59E0B', text: 'Fair' },
+        { w: '80%', bg: '#84CC16', text: 'Strong' },
+        { w: '100%', bg: '#10B981', text: 'Very strong ✓' },
+      ];
+      const lvl = levels[Math.min(score, 4)];
+      fill.style.width = lvl.w;
+      fill.style.background = lvl.bg;
+      label.textContent = lvl.text;
+      label.style.color = lvl.bg;
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('errorAlert');
+      const sucEl = document.getElementById('successAlert');
+      errEl.style.display = 'none';
+      sucEl.style.display = 'none';
+
+      const pwd = document.getElementById('password').value;
+      const cpwd = document.getElementById('confirmPwd').value;
+      if (pwd !== cpwd) {
+        errEl.style.display = 'flex';
+        errEl.textContent = '⚠️ Passwords do not match.';
+        return;
+      }
+
+      const btn = document.getElementById('regBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Creating account...';
+
+      try {
+        const data = await api.post('/auth/register', {
+          name: document.getElementById('name').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          password: pwd,
+          ward: document.getElementById('ward').value,
+          address: document.getElementById('address').value.trim(),
+          smsOptIn: document.getElementById('smsOptIn').checked,
+          emailOptIn: document.getElementById('emailOptIn').checked,
+        });
+        auth.login(data.token, data.user);
+        sucEl.style.display = 'flex';
+        sucEl.textContent = `✅ Account created! Welcome, ${data.user.name.split(' ')[0]}!`;
+        setTimeout(() => window.location.href = 'dashboard.html', 1000);
+      } catch (err) {
+        errEl.style.display = 'flex';
+        errEl.textContent = '⚠️ ' + (err.message || 'Registration failed.');
+        btn.disabled = false;
+        btn.textContent = 'Create Account →';
+      }
+    });
+  </script>
+</body>
+</html>
